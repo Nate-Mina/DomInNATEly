@@ -745,7 +745,7 @@ export default function App() {
       {/* Right Column: Immersive UI Now Playing Showcase Stage (Desktop XL) */}
       {(() => {
         const showcaseTrack = currentTrack || (activePage === 'suno' ? sunoTracksAsStandard[0] : TRACKS[0]);
-        if (!showcaseTrack) return null;
+        if (!showcaseTrack || !isDesktopXL) return null;
         return (
           <aside
             className={`hidden xl:block ${

@@ -1,11 +1,11 @@
 # 🎸 DomInNATEly Music Gallery
 
-> Official music streaming gallery and audio experience for **DomInNATEly** (Nate M.), featuring YouTube HD music videos and the complete Suno AI 57-track discography.
+> Official music streaming gallery and audio experience for **DomInNATEly** (Nate M.), featuring YouTube HD music videos and the complete Suno AI 59-track discography.
 
 [![Live Web App](https://img.shields.io/badge/Live-Music%20Gallery-06b6d4?style=for-the-badge&logo=music)](https://dominnately.com)
 [![YouTube](https://img.shields.io/badge/YouTube-DomInNATEly-red?style=for-the-badge&logo=youtube)](https://www.youtube.com/@dominnately)
 [![TikTok](https://img.shields.io/badge/TikTok-@domInNATEly-black?style=for-the-badge&logo=tiktok)](https://tiktok.com/@domInNATEly)
-[![Suno Playlist](https://img.shields.io/badge/Suno-Top%20Hits%20(57%20Songs)-7c3aed?style=for-the-badge&logo=discogs)](https://suno.com/playlist/26af3597-73d4-491c-a9b3-aac9a0d55c82)
+[![Suno Playlist](https://img.shields.io/badge/Suno-Top%20Hits%20(59%20Songs)-7c3aed?style=for-the-badge&logo=discogs)](https://suno.com/playlist/26af3597-73d4-491c-a9b3-aac9a0d55c82)
 [![About Me](https://img.shields.io/badge/Portfolio-Nate%20Mina-blue?style=for-the-badge&logo=about.me)](https://nate-mina.github.io/Portfolio-CV/)
 
 ---
@@ -14,7 +14,7 @@
 
 - **🎬 Dual Platform Integration**:
   - **YouTube Video Engine**: Official YouTube Iframe API player embedded for HD music video viewing.
-  - **Suno AI Catalogue**: All 57 official Suno tracks with original 9:16 portrait video streams, CloudFront high-fidelity audio, and full multi-verse song lyrics.
+  - **Suno AI Catalogue**: All 59 official Suno tracks with original 9:16 portrait video streams, CloudFront high-fidelity audio, and full multi-verse song lyrics.
 - **🔄 Bidirectional Playback Synchronization**:
   - The sticky bottom audio player's seek scrubber, live `mm:ss` timestamp indicators, volume slider, and mute toggles are fully synchronized in real-time with the desktop showcase player.
   - Seeking on the bottom scrubber immediately navigates the active video player.
@@ -60,64 +60,66 @@
 - *Bittersweet Echos*
 - *Crazy Can be So much Fun*
 
-### Suno AI Top Hits (57 Tracks in Official Order)
+### Suno AI Top Hits (59 Tracks in Official Order)
 1. *I Want You Back, But I hate That I Do!*
 2. *Sweet At First*
 3. *Toxic*
 4. *And I begged you, Don't Betray me 2.0*
-5. *Who's In Control?*
-6. *Pessimistic Bias*
-7. *I Practiced being Hurt 2.0*
-8. *Good Luck, GoodBye*
-9. *NUMB ENOUGH EDM REMIX*
-10. *You questioned my motives*
-11. *Psychological Projection*
-12. *Don't Let Me Go*
-13. *Super Pessimistic! (Experimental remix)*
-14. *And I begged you, Don't Betray me EDM REMIX*
-15. *pessimistic girl*
+5. *The Version of You I Keep (Remix)*
+6. *Who's In Control?*
+7. *Pessimistic Bias*
+8. *I Practiced being Hurt 2.0*
+9. *Good Luck, GoodBye*
+10. *Blueprint of Lies (Remix2)*
+11. *NUMB ENOUGH EDM REMIX*
+12. *You questioned my motives*
+13. *Psychological Projection*
+14. *Don't Let Me Go*
+15. *SHUT THE DEADBOLT*
 16. *Cluster B Storm*
-17. *Sweet at first (Extended, Jazz Remix)*
-18. *SHUT THE DEADBOLT*
-19. *Hardwood floor*
-20. *I can't turn it off*
-21. *It was all projection!*
-22. *HURT ME, That's what you wanted! v2*
-23. *Sweet at Last (Her Confession)*
-24. *You Played The Wounded Bird*
-25. *I Never Bled Someone the Way You Do*
-26. *Illusion Fades*
-27. *Run Your Script*
-28. *Unconditionally IN LOVE*
-29. *You'd Rather!*
-30. *You came in sweet (TRAP)*
-31. *The Zeigarnik Effect*
-32. *Barly Maybe Saby DON'T MISS IT*
-33. *It was all Projection(Elton John)*
-34. *Poison shot by shot(Vocal Clean Remix)*
-35. *Numb Enough*
-36. *A B C's of Addiction*
-37. *cages that I couldn't even see(RAP}*
-38. *We MUSK go to MARS!*
-39. *Easier To Believe The Hurt*
-40. *Saints and Schemes*
-41. *HURT ME, That's what you wanted(Extended)!*
-42. *Poison shot by shot (Piano Soft Vocals)*
-43. *We MUSK go to MARS!*
-44. *Braune Augen*
-45. *Poison Shot By Shot (Spanish)*
-46. *Bad Brina knows how to Win*
-47. *Communal Narcissist*
-48. *It was all projection(OWL)*
+17. *pessimistic girl*
+18. *And I begged you, Don't Betray me EDM REMIX*
+19. *Sweet at first (Extended, Jazz Remix)*
+20. *Super Pessimistic! (Experimental remix)*
+21. *Hardwood floor*
+22. *I can't turn it off*
+23. *It was all projection!*
+24. *HURT ME, That's what you wanted! v2*
+25. *Sweet at Last (Her Confession)*
+26. *You Played The Wounded Bird*
+27. *I Never Bled Someone the Way You Do*
+28. *Illusion Fades*
+29. *Run Your Script*
+30. *Unconditionally IN LOVE*
+31. *If I Didn't Care*
+32. *You'd Rather!*
+33. *The Zeigarnik Effect*
+34. *Barly Maybe Saby DON'T MISS IT*
+35. *It was all Projection(Elton John)*
+36. *Numb Enough*
+37. *A B C's of Addiction*
+38. *cages that I couldn't even see(RAP}*
+39. *We MUSK go to MARS!*
+40. *Easier To Believe The Hurt*
+41. *Saints and Schemes*
+42. *HURT ME, That's what you wanted(Extended)!*
+43. *Poison shot by shot (Piano Soft Vocals)*
+44. *We MUSK go to MARS!*
+45. *Braune Augen*
+46. *It was all projection(OWL)*
+47. *Poison Shot By Shot (Spanish)*
+48. *Bad Brina knows how to Win*
 49. *Communal Narcissist*
 50. *Cluster B Storm(Elton Johns style)*
 51. *The Version of You I Keep (Remix)*
-52. *Who's In Control?*
-53. *The Version of You I Keep (Remix)*
+52. *Communal Narcissist*
+53. *Who's In Control?*
 54. *Blueprint for a Lie*
 55. *You came in sweet(EXTENDED REMIX)*
 56. *SUPER INTELLIENCE*
-57. *SUPER INTELLIENCE*
+57. *I Want You Back, But I hate That I Do (ELECTRO FUNK)*
+58. *I Practiced being Hurt 3.0*
+59. *illusion fades(remix)*
 
 ---
 

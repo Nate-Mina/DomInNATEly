@@ -45,6 +45,7 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
   const isYtReadyRef = useRef<boolean>(false);
   const pendingTrackIdRef = useRef<string | null>(null);
   const pendingPlayRef = useRef<boolean>(false);
+  const loadedYtVideoIdRef = useRef<string | null>(null);
 
   // Sync refs to avoid stale closures in YouTube event listeners
   const isPlayingRef = useRef(isPlaying);
@@ -68,32 +69,42 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
   onTimeUpdateRef.current = onTimeUpdate;
 
   // Helper to trigger playback safely on YouTube player
-  const playCurrentYouTubeTrack = (trackId: string) => {
+  const syncYouTubePlayback = (trackId: string, shouldPlay: boolean) => {
     if (!ytPlayerRef.current || !isYtReadyRef.current) {
-      pendingPlayRef.current = true;
+      pendingPlayRef.current = shouldPlay;
       pendingTrackIdRef.current = trackId;
       return;
     }
     try {
-      if (typeof ytPlayerRef.current.loadVideoById === 'function') {
-        ytPlayerRef.current.loadVideoById(trackId);
+      const trackChanged = loadedYtVideoIdRef.current !== trackId;
+      if (trackChanged) {
+        loadedYtVideoIdRef.current = trackId;
+        if (shouldPlay) {
+          if (typeof ytPlayerRef.current.loadVideoById === 'function') {
+            ytPlayerRef.current.loadVideoById(trackId);
+          }
+        } else if (typeof ytPlayerRef.current.cueVideoById === 'function') {
+          ytPlayerRef.current.cueVideoById(trackId);
+        }
+        return;
       }
-      if (typeof ytPlayerRef.current.playVideo === 'function') {
-        ytPlayerRef.current.playVideo();
+
+      const state =
+        typeof ytPlayerRef.current.getPlayerState === 'function'
+          ? ytPlayerRef.current.getPlayerState()
+          : -1;
+      if (shouldPlay) {
+        if (state !== 1 && typeof ytPlayerRef.current.playVideo === 'function') {
+          ytPlayerRef.current.playVideo();
+        }
+      } else {
+        if (state === 1 && typeof ytPlayerRef.current.pauseVideo === 'function') {
+          ytPlayerRef.current.pauseVideo();
+        }
       }
     } catch (err) {
-      console.warn('Error playing YouTube track:', err);
+      console.warn('Error syncing YouTube playback:', err);
     }
-  };
-
-  const pauseCurrentYouTubeTrack = () => {
-    pendingPlayRef.current = false;
-    if (!ytPlayerRef.current || !isYtReadyRef.current) return;
-    try {
-      if (typeof ytPlayerRef.current.pauseVideo === 'function') {
-        ytPlayerRef.current.pauseVideo();
-      }
-    } catch (err) {}
   };
 
   // Initialize YouTube Player inside Showcase stage
@@ -153,20 +164,19 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
                 }
 
                 const targetId = pendingTrackIdRef.current || trackIdRef.current;
+                const initialVideoId = trackIdRef.current;
                 pendingTrackIdRef.current = null;
+                loadedYtVideoIdRef.current = targetId;
 
                 if (isPlayingRef.current || pendingPlayRef.current) {
                   pendingPlayRef.current = false;
-                  if (typeof event.target.loadVideoById === 'function') {
+                  if (targetId !== initialVideoId && typeof event.target.loadVideoById === 'function') {
                     event.target.loadVideoById(targetId);
-                  }
-                  if (typeof event.target.playVideo === 'function') {
+                  } else if (typeof event.target.playVideo === 'function') {
                     event.target.playVideo();
                   }
-                } else {
-                  if (typeof event.target.cueVideoById === 'function') {
-                    event.target.cueVideoById(targetId);
-                  }
+                } else if (targetId !== initialVideoId && typeof event.target.cueVideoById === 'function') {
+                  event.target.cueVideoById(targetId);
                 }
               } catch (err) {
                 console.warn('onReady setup notice:', err);
@@ -219,36 +229,15 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
       }
       ytPlayerRef.current = null;
       isYtReadyRef.current = false;
+      loadedYtVideoIdRef.current = null;
     };
   }, [isSuno]);
 
-  // Load new YouTube video when track.id changes
+  // Synchronize YouTube track selection and play/pause state cleanly
   useEffect(() => {
     if (isSuno) return;
-
-    if (isPlaying) {
-      playCurrentYouTubeTrack(track.id);
-    } else {
-      if (ytPlayerRef.current && isYtReadyRef.current && typeof ytPlayerRef.current.cueVideoById === 'function') {
-        try {
-          ytPlayerRef.current.cueVideoById(track.id);
-        } catch (err) {}
-      } else {
-        pendingTrackIdRef.current = track.id;
-      }
-    }
-  }, [track.id, isSuno]);
-
-  // Play / Pause sync for YouTube
-  useEffect(() => {
-    if (isSuno) return;
-
-    if (isPlaying) {
-      playCurrentYouTubeTrack(track.id);
-    } else {
-      pauseCurrentYouTubeTrack();
-    }
-  }, [isPlaying, isSuno]);
+    syncYouTubePlayback(track.id, isPlaying);
+  }, [track.id, isPlaying, isSuno]);
 
   // Volume & Mute sync for YouTube
   useEffect(() => {
@@ -315,7 +304,7 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
       videoRef.current.volume = isMuted ? 0 : volume / 100;
       videoRef.current.muted = isMuted;
     }
-  }, [volume, isMuted, isSuno]);
+  }, [volume, isMuted, isSuno, track.id]);
 
   // Handle Seek Target from Bottom Player Scrubber
   useEffect(() => {
@@ -370,7 +359,6 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
             src={sunoVideoSrc}
             poster={thumbnail}
             controls
-            autoPlay={isPlaying}
             playsInline
             preload="auto"
             className="w-full h-full object-cover bg-black"

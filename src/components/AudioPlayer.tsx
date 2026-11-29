@@ -198,45 +198,65 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     if (!currentTrack) return;
 
     if (disableInternalPlayback) {
-      if (audioRef.current) audioRef.current.pause();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.removeAttribute('src');
+      }
       if (videoRef.current) videoRef.current.pause();
-      if (playerRef.current && typeof playerRef.current.pauseVideo === 'function') {
+      if (playerRef.current) {
         try {
-          playerRef.current.pauseVideo();
+          if (typeof playerRef.current.pauseVideo === 'function') playerRef.current.pauseVideo();
+          if (typeof playerRef.current.destroy === 'function') playerRef.current.destroy();
         } catch (e) {}
+        playerRef.current = null;
+        isReadyRef.current = false;
       }
       return;
     }
 
     if (isSunoTrack) {
-      // Pause YouTube player if running
-      if (playerRef.current && typeof playerRef.current.pauseVideo === 'function') {
+      // Destroy/pause YouTube player if switching to Suno
+      if (playerRef.current) {
         try {
-          playerRef.current.pauseVideo();
-        } catch (e) {
-          // ignore
-        }
+          if (typeof playerRef.current.pauseVideo === 'function') playerRef.current.pauseVideo();
+          if (typeof playerRef.current.destroy === 'function') playerRef.current.destroy();
+        } catch (e) {}
+        playerRef.current = null;
+        isReadyRef.current = false;
       }
 
       const audioSrc = currentTrack.audioUrl || currentTrack.videoUrl || '';
       if (audioRef.current) {
-        audioRef.current.src = audioSrc ? encodeURI(audioSrc) : '';
-        audioRef.current.volume = isMuted ? 0 : (volume || 80) / 100;
-        audioRef.current.muted = isMuted;
-        audioRef.current.load();
-        setCurrentTime(0);
-        setDuration(currentTrack.durationSeconds || 180);
-        if (isPlaying) {
+        const encodedSrc = audioSrc ? encodeURI(audioSrc) : '';
+        if (audioRef.current.src !== encodedSrc) {
+          audioRef.current.src = encodedSrc;
+          audioRef.current.load();
+          setCurrentTime(0);
+          currentTimeRef.current = 0;
+          setDuration(currentTrack.durationSeconds || 180);
+        }
+        audioRef.current.volume = isMutedRef.current ? 0 : (volumeRef.current || 80) / 100;
+        audioRef.current.muted = isMutedRef.current;
+
+        if (showVideoModal) {
+          // Video modal owns playback when open on mobile/tablet
+          audioRef.current.pause();
+        } else if (isPlayingRef.current) {
           audioRef.current.play().catch((err) => {
             console.warn('Audio auto-play notice:', err);
           });
         }
       }
 
-      if (videoRef.current) {
-        videoRef.current.volume = isMuted ? 0 : (volume || 80) / 100;
-        videoRef.current.muted = isMuted;
-        if (isPlaying) {
+      if (videoRef.current && showVideoModal) {
+        videoRef.current.volume = isMutedRef.current ? 0 : (volumeRef.current || 80) / 100;
+        videoRef.current.muted = isMutedRef.current;
+        if (currentTimeRef.current > 0 && Math.abs(videoRef.current.currentTime - currentTimeRef.current) > 1.5) {
+          try {
+            videoRef.current.currentTime = currentTimeRef.current;
+          } catch (e) {}
+        }
+        if (isPlayingRef.current) {
           videoRef.current.play().catch(() => {});
         }
       }
@@ -250,7 +270,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     if (videoRef.current) {
       videoRef.current.pause();
     }
-  }, [currentTrack?.id, isSunoTrack]);
+  }, [currentTrack?.id, isSunoTrack, disableInternalPlayback, showVideoModal]);
 
   // Initialize YouTube Iframe API
   useEffect(() => {
@@ -273,7 +293,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     if (playerRef.current && isReadyRef.current) {
       if (typeof playerRef.current.loadVideoById === 'function') {
         try {
-          if (isPlaying) {
+          if (isPlayingRef.current) {
             playerRef.current.loadVideoById(currentTrack.id);
           } else {
             if (typeof playerRef.current.cueVideoById === 'function') {
@@ -426,7 +446,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         setupTimeoutRef.current = null;
       }
     };
-  }, [currentTrack?.id, isSunoTrack]);
+  }, [currentTrack?.id, isSunoTrack, disableInternalPlayback]);
 
   // Sync playback state when isPlaying prop changes from parent
   useEffect(() => {
@@ -442,97 +462,103 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     }
 
     if (isSunoTrack) {
-      if (!audioRef.current) return;
+      const activeEl = showVideoModal && videoRef.current ? videoRef.current : audioRef.current;
+      const inactiveEl = showVideoModal && videoRef.current ? audioRef.current : videoRef.current;
+      if (inactiveEl) inactiveEl.pause();
+      if (!activeEl) return;
       if (isPlaying) {
-        audioRef.current.play().catch((err) => {
+        activeEl.play().catch((err) => {
           console.warn('Audio play notice:', err);
         });
       } else {
-        audioRef.current.pause();
+        activeEl.pause();
       }
       return;
     }
 
     if (!isReadyRef.current || !playerRef.current) return;
     try {
-      if (isPlaying && typeof playerRef.current.playVideo === 'function') {
+      const state = typeof playerRef.current.getPlayerState === 'function' ? playerRef.current.getPlayerState() : -1;
+      if (isPlaying && state !== 1 && typeof playerRef.current.playVideo === 'function') {
         playerRef.current.playVideo();
-      } else if (!isPlaying && typeof playerRef.current.pauseVideo === 'function') {
+      } else if (!isPlaying && state === 1 && typeof playerRef.current.pauseVideo === 'function') {
         playerRef.current.pauseVideo();
       }
     } catch (e) {
       console.warn('Error syncing playback state:', e);
     }
-  }, [isPlaying, isSunoTrack, disableInternalPlayback]);
+  }, [isPlaying, isSunoTrack, disableInternalPlayback, showVideoModal]);
 
-  // Track progress polling & fallback timer
+  // Track progress polling & fallback timer (only when internal playback is active)
   useEffect(() => {
-    if (isPlaying) {
-      timerRef.current = setInterval(() => {
-        if (isSunoTrack) {
-          if (videoRef.current && !videoRef.current.paused) {
-            const curr = videoRef.current.currentTime;
-            if (curr !== undefined && !isNaN(curr)) {
-              currentTimeRef.current = curr;
-              setCurrentTime(curr);
-            }
-            const dur = videoRef.current.duration;
-            if (dur && !isNaN(dur) && dur > 0) {
-              durationRef.current = dur;
-              setDuration(dur);
-            }
-          } else if (audioRef.current && !audioRef.current.paused) {
-            const curr = audioRef.current.currentTime;
-            if (curr !== undefined && !isNaN(curr)) {
-              currentTimeRef.current = curr;
-              setCurrentTime(curr);
-            }
-            const dur = audioRef.current.duration;
-            if (dur && !isNaN(dur) && dur > 0) {
-              durationRef.current = dur;
-              setDuration(dur);
-            }
-          } else {
-            // Smooth simulated fallback if audio stream is restricted
-            const maxDur = durationRef.current || currentTrack?.durationSeconds || 180;
-            if (currentTimeRef.current >= maxDur) {
-              currentTimeRef.current = 0;
-              setCurrentTime(0);
-              setTimeout(() => {
-                handleNextRef.current();
-              }, 0);
-            } else {
-              currentTimeRef.current += 1;
-              setCurrentTime(currentTimeRef.current);
-            }
-          }
-          return;
-        }
-
-        if (playerRef.current && typeof playerRef.current.getCurrentTime === 'function') {
-          try {
-            const curr = playerRef.current.getCurrentTime();
-            if (curr !== undefined && !isNaN(curr)) {
-              currentTimeRef.current = curr;
-              setCurrentTime(curr);
-            }
-            if (typeof playerRef.current.getDuration === 'function') {
-              const dur = playerRef.current.getDuration();
-              if (dur && dur > 0) {
-                durationRef.current = dur;
-                setDuration(dur);
-              }
-            }
-          } catch (e) {
-            // ignore polling error
-          }
-        }
-      }, 500);
-    } else {
+    if (disableInternalPlayback || !isPlaying) {
       clearInterval(timerRef.current);
+      return;
     }
+
+    timerRef.current = setInterval(() => {
+      if (isSunoTrack) {
+        if (showVideoModal && videoRef.current && !videoRef.current.paused) {
+          const curr = videoRef.current.currentTime;
+          if (curr !== undefined && !isNaN(curr)) {
+            currentTimeRef.current = curr;
+            setCurrentTime(curr);
+          }
+          const dur = videoRef.current.duration;
+          if (dur && !isNaN(dur) && dur > 0) {
+            durationRef.current = dur;
+            setDuration(dur);
+          }
+        } else if (!showVideoModal && audioRef.current && !audioRef.current.paused) {
+          const curr = audioRef.current.currentTime;
+          if (curr !== undefined && !isNaN(curr)) {
+            currentTimeRef.current = curr;
+            setCurrentTime(curr);
+          }
+          const dur = audioRef.current.duration;
+          if (dur && !isNaN(dur) && dur > 0) {
+            durationRef.current = dur;
+            setDuration(dur);
+          }
+        } else {
+          // Smooth simulated fallback if audio stream is restricted
+          const maxDur = durationRef.current || currentTrack?.durationSeconds || 180;
+          if (currentTimeRef.current >= maxDur) {
+            currentTimeRef.current = 0;
+            setCurrentTime(0);
+            setTimeout(() => {
+              handleNextRef.current();
+            }, 0);
+          } else {
+            currentTimeRef.current += 1;
+            setCurrentTime(currentTimeRef.current);
+          }
+        }
+        return;
+      }
+
+      if (playerRef.current && typeof playerRef.current.getCurrentTime === 'function') {
+        try {
+          const curr = playerRef.current.getCurrentTime();
+          if (curr !== undefined && !isNaN(curr)) {
+            currentTimeRef.current = curr;
+            setCurrentTime(curr);
+          }
+          if (typeof playerRef.current.getDuration === 'function') {
+            const dur = playerRef.current.getDuration();
+            if (dur && dur > 0) {
+              durationRef.current = dur;
+              setDuration(dur);
+            }
+          }
+        } catch (e) {
+          // ignore polling error
+        }
+      }
+    }, 500);
+
     return () => clearInterval(timerRef.current);
-  }, [isPlaying, isSunoTrack, currentTrack?.id]);
+  }, [isPlaying, isSunoTrack, currentTrack?.id, disableInternalPlayback, showVideoModal]);
 
   // Clean up player on unmount
   useEffect(() => {
@@ -593,15 +619,16 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     }
 
     if (isSunoTrack) {
-      if (!audioRef.current) {
+      const activeEl = showVideoModal && videoRef.current ? videoRef.current : audioRef.current;
+      if (!activeEl) {
         setIsPlaying(!isPlaying);
         return;
       }
       if (isPlaying) {
-        audioRef.current.pause();
+        activeEl.pause();
         setIsPlaying(false);
       } else {
-        audioRef.current.play().catch((err) => {
+        activeEl.play().catch((err) => {
           console.warn('Audio play error:', err);
         });
         setIsPlaying(true);
@@ -629,11 +656,12 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       console.warn('Error toggling playback:', e);
       setIsPlaying(!isPlaying);
     }
-  }, [currentTrack, playlist, isSunoTrack, isPlaying, setIsPlaying, onTrackChange]);
+  }, [currentTrack, playlist, isSunoTrack, isPlaying, setIsPlaying, onTrackChange, disableInternalPlayback, showVideoModal]);
 
   // Seek
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const targetTime = parseFloat(e.target.value);
+    currentTimeRef.current = targetTime;
     setCurrentTime(targetTime);
     if (disableInternalPlayback) {
       onSeekTo?.(targetTime);
@@ -824,25 +852,38 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       ? Math.min(100, Math.max(0, (effectiveCurrentTime / effectiveDuration) * 100))
       : 0;
 
-  const videoViewportContent = (
+  const videoViewportContent = disableInternalPlayback ? null : (
     <div className="w-full h-full relative bg-black flex items-center justify-center overflow-hidden rounded-2xl">
-      {isSunoTrack ? (
+      {isSunoTrack && showVideoModal ? (
         currentTrack.videoUrl ? (
           <video
             ref={videoRef}
             src={encodeURI(currentTrack.videoUrl)}
             controls
-            autoPlay
             playsInline
             muted={isMuted}
             className="w-full h-full object-contain bg-black"
             onTimeUpdate={(e) => {
               const t = e.currentTarget.currentTime;
-              if (!isNaN(t)) setCurrentTime(t);
+              if (!isNaN(t)) {
+                currentTimeRef.current = t;
+                setCurrentTime(t);
+              }
             }}
             onLoadedMetadata={(e) => {
               const d = e.currentTarget.duration;
-              if (d && !isNaN(d) && d > 0) setDuration(d);
+              if (d && !isNaN(d) && d > 0) {
+                durationRef.current = d;
+                setDuration(d);
+              }
+              if (currentTimeRef.current > 0) {
+                try {
+                  e.currentTarget.currentTime = currentTimeRef.current;
+                } catch {}
+              }
+              if (isPlaying) {
+                e.currentTarget.play().catch(() => {});
+              }
             }}
             onEnded={() => {
               if (isRepeatRef.current) {
@@ -876,71 +917,82 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   return (
     <>
-      {/* Floating Video Modal for mobile or when user explicitly opens modal */}
-      <div
-        className={`fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md transition-all duration-300 ${
-          showVideoModal
-            ? 'opacity-100 pointer-events-auto visible'
-            : 'opacity-0 pointer-events-none invisible'
-        }`}
-        onClick={() => setShowVideoModal(false)}
-      >
+      {/* Floating Video Modal for mobile/tablet when internal playback is active */}
+      {!disableInternalPlayback && (
         <div
-          className={`relative w-full ${
-            isSunoTrack ? 'max-w-sm sm:max-w-[380px] aspect-[9/16] max-h-[90vh]' : 'max-w-3xl aspect-video'
-          } bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10 flex flex-col transition-all duration-300`}
-          onClick={(e) => e.stopPropagation()}
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md transition-all duration-300 ${
+            showVideoModal
+              ? 'opacity-100 pointer-events-auto visible'
+              : 'opacity-0 pointer-events-none invisible'
+          }`}
+          onClick={() => setShowVideoModal(false)}
         >
-          <div className="p-3 bg-neutral-950/90 border-b border-white/10 flex items-center justify-between text-xs">
-            <span className="font-bold text-white truncate max-w-[80%]">
-              {currentTrack.title} — {currentTrack.artist}
-            </span>
-            <button
-              onClick={() => setShowVideoModal(false)}
-              className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-xs font-semibold transition-colors"
-            >
-              Close Video Mode
-            </button>
-          </div>
-          <div className="flex-1 w-full h-full relative">
-            {videoViewportContent}
+          <div
+            className={`relative w-full ${
+              isSunoTrack ? 'max-w-sm sm:max-w-[380px] aspect-[9/16] max-h-[90vh]' : 'max-w-3xl aspect-video'
+            } bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10 flex flex-col transition-all duration-300`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-3 bg-neutral-950/90 border-b border-white/10 flex items-center justify-between text-xs">
+              <span className="font-bold text-white truncate max-w-[80%]">
+                {currentTrack.title} — {currentTrack.artist}
+              </span>
+              <button
+                onClick={() => setShowVideoModal(false)}
+                className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-xs font-semibold transition-colors"
+              >
+                Close Video Mode
+              </button>
+            </div>
+            <div className="flex-1 w-full h-full relative">
+              {videoViewportContent}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* HTML5 Audio Element for Suno stream playback */}
-      <audio
-        ref={audioRef}
-        crossOrigin="anonymous"
-        onError={() => {
-          if (audioRef.current && currentTrack?.videoUrl && audioRef.current.src !== currentTrack.videoUrl) {
-            audioRef.current.src = currentTrack.videoUrl;
-            audioRef.current.load();
-            if (isPlaying) audioRef.current.play().catch(() => {});
-          }
-        }}
-        onTimeUpdate={(e) => {
-          const t = e.currentTarget.currentTime;
-          if (!isNaN(t)) setCurrentTime(t);
-        }}
-        onLoadedMetadata={(e) => {
-          const d = e.currentTarget.duration;
-          if (d && !isNaN(d) && d > 0) setDuration(d);
-        }}
-        onEnded={() => {
-          if (isRepeatRef.current) {
-            if (audioRef.current) {
-              audioRef.current.currentTime = 0;
-              audioRef.current.play().catch(() => {});
+      {/* HTML5 Audio Element for Suno stream playback (mobile/tablet only) */}
+      {!disableInternalPlayback && (
+        <audio
+          ref={audioRef}
+          crossOrigin="anonymous"
+          onError={() => {
+            if (audioRef.current && currentTrack?.videoUrl && audioRef.current.src !== currentTrack.videoUrl) {
+              audioRef.current.src = currentTrack.videoUrl;
+              audioRef.current.load();
+              if (isPlaying && !showVideoModal) audioRef.current.play().catch(() => {});
             }
-          } else {
-            setTimeout(() => {
-              handleNextRef.current();
-            }, 0);
-          }
-        }}
-        preload="auto"
-      />
+          }}
+          onTimeUpdate={(e) => {
+            if (showVideoModal) return;
+            const t = e.currentTarget.currentTime;
+            if (!isNaN(t)) {
+              currentTimeRef.current = t;
+              setCurrentTime(t);
+            }
+          }}
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration;
+            if (d && !isNaN(d) && d > 0) {
+              durationRef.current = d;
+              setDuration(d);
+            }
+          }}
+          onEnded={() => {
+            if (isRepeatRef.current) {
+              if (audioRef.current) {
+                audioRef.current.currentTime = 0;
+                audioRef.current.play().catch(() => {});
+              }
+            } else {
+              setTimeout(() => {
+                handleNextRef.current();
+              }, 0);
+            }
+          }}
+          preload="auto"
+        />
+      )}
 
       {/* Floating Bottom Audio Player */}
       <div
@@ -1161,23 +1213,25 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                 </span>
               </button>
 
-              {/* Watch Video Mode Button */}
-              <button
-                id="player-video-modal-btn"
-                onClick={() => setShowVideoModal(!showVideoModal)}
-                className={`p-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
-                  showVideoModal
-                    ? 'bg-cyan-500 border-cyan-400 text-black font-bold'
-                    : isDarkMode
-                    ? 'bg-white/5 border-white/10 text-white/80 hover:text-cyan-400 hover:bg-white/10'
-                    : 'bg-neutral-100 border-neutral-300 text-neutral-700 hover:bg-neutral-200'
-                }`}
-                title="Open Video View"
-                aria-label="Toggle Video Mode"
-              >
-                <Tv className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="hidden lg:inline text-[11px] uppercase tracking-wider">Video</span>
-              </button>
+              {/* Watch Video Mode Button (Mobile/Tablet when showcase stage is not active) */}
+              {!disableInternalPlayback && (
+                <button
+                  id="player-video-modal-btn"
+                  onClick={() => setShowVideoModal(!showVideoModal)}
+                  className={`p-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                    showVideoModal
+                      ? 'bg-cyan-500 border-cyan-400 text-black font-bold'
+                      : isDarkMode
+                      ? 'bg-white/5 border-white/10 text-white/80 hover:text-cyan-400 hover:bg-white/10'
+                      : 'bg-neutral-100 border-neutral-300 text-neutral-700 hover:bg-neutral-200'
+                  }`}
+                  title="Open Video View"
+                  aria-label="Toggle Video Mode"
+                >
+                  <Tv className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="hidden lg:inline text-[11px] uppercase tracking-wider">Video</span>
+                </button>
+              )}
 
               {/* View Lyrics Button */}
               {onOpenLyrics && (
