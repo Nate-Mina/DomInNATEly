@@ -144,6 +144,13 @@ export const SunoPage: React.FC<SunoPageProps> = ({
     }
   };
 
+  const handleOpenEmbed = (track: SunoTrack) => {
+    if (isPlaying) {
+      onTogglePlayPause();
+    }
+    setEmbedTrack(track);
+  };
+
   return (
     <div className="w-full flex flex-col">
       {/* Hero Banner Section */}
@@ -440,7 +447,7 @@ export const SunoPage: React.FC<SunoPageProps> = ({
                 isCurrentTrack={currentTrack?.id === track.id}
                 onPlay={(t) => onPlayTrack(t)}
                 onOpenLyrics={(t) => setLyricsTrack(t)}
-                onOpenEmbed={(t) => setEmbedTrack(t)}
+                onOpenEmbed={handleOpenEmbed}
                 onOpenShare={(t) => setShareTrack(t)}
                 isDarkMode={isDarkMode}
               />
@@ -532,7 +539,7 @@ export const SunoPage: React.FC<SunoPageProps> = ({
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        setEmbedTrack(track);
+                        handleOpenEmbed(track);
                       }}
                       className="p-1.5 rounded-lg border border-white/10 hover:border-cyan-400 hover:text-cyan-400 transition-colors"
                       title="Watch Video"

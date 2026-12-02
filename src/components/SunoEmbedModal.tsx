@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { SunoTrack } from '../types';
-import { X, ExternalLink, Video, Disc3, Sparkles } from 'lucide-react';
+import { X, ExternalLink, Disc3, Sparkles } from 'lucide-react';
 
 interface SunoEmbedModalProps {
   track: SunoTrack | null;
@@ -13,9 +13,10 @@ export const SunoEmbedModal: React.FC<SunoEmbedModalProps> = ({
   onClose,
   isDarkMode,
 }) => {
-  const [activeTab, setActiveTab] = useState<'embed' | 'video'>('embed');
-
   if (!track) return null;
+
+  const baseEmbed = track.embedUrl || `https://suno.com/embed/${track.id}`;
+  const embedSrc = `${baseEmbed}${baseEmbed.includes('?') ? '&' : '?'}autoplay=1`;
 
   return (
     <div
@@ -45,39 +46,10 @@ export const SunoEmbedModal: React.FC<SunoEmbedModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* View Mode Toggle */}
-            <div
-              className={`flex items-center p-1 rounded-lg border text-xs font-semibold ${
-                isDarkMode ? 'bg-black/50 border-white/10' : 'bg-neutral-100 border-neutral-300'
-              }`}
-            >
-              <button
-                onClick={() => setActiveTab('embed')}
-                className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1.5 ${
-                  activeTab === 'embed'
-                    ? 'bg-cyan-500 text-black font-bold shadow-sm'
-                    : isDarkMode
-                    ? 'text-white/70 hover:text-white'
-                    : 'text-neutral-600 hover:text-black'
-                }`}
-              >
-                <Disc3 className="w-3.5 h-3.5" />
-                <span>Suno Embed</span>
-              </button>
-              <button
-                onClick={() => setActiveTab('video')}
-                className={`px-2.5 py-1 rounded-md transition-all flex items-center gap-1.5 ${
-                  activeTab === 'video'
-                    ? 'bg-cyan-500 text-black font-bold shadow-sm'
-                    : isDarkMode
-                    ? 'text-white/70 hover:text-white'
-                    : 'text-neutral-600 hover:text-black'
-                }`}
-              >
-                <Video className="w-3.5 h-3.5" />
-                <span>Video MP4</span>
-              </button>
-            </div>
+            <span className="px-2.5 py-1 rounded-lg bg-cyan-500 text-black font-bold text-xs flex items-center gap-1.5 shadow-sm">
+              <Disc3 className="w-3.5 h-3.5" />
+              <span>Suno Embed</span>
+            </span>
 
             <a
               href={track.sunoUrl}
@@ -106,25 +78,15 @@ export const SunoEmbedModal: React.FC<SunoEmbedModalProps> = ({
         </div>
 
         {/* Content Area (9:16 Ratio) */}
-        <div className="relative w-full aspect-[9/16] max-h-[72vh] bg-black flex items-center justify-center overflow-hidden">
-          {activeTab === 'embed' ? (
-            <iframe
-              src={encodeURI(track.embedUrl || '')}
-              title={`Suno Embed - ${track.title}`}
-              className="w-full h-full border-0"
-              allow="autoplay"
-              loading="lazy"
-            />
-          ) : (
-            <video
-              src={encodeURI(track.videoUrl || '')}
-              controls
-              autoPlay
-              playsInline
-              className="w-full h-full object-cover bg-black"
-              poster={track.image}
-            />
-          )}
+        <div className="relative w-full aspect-[9/16] max-h-[72vh] bg-neutral-950 flex items-center justify-center overflow-hidden">
+          <iframe
+            key={`suno-modal-embed-${track.id}`}
+            src={encodeURI(embedSrc)}
+            title={`Suno Embed - ${track.title}`}
+            className="w-full h-full border-0"
+            allow="autoplay; encrypted-media; clipboard-write; fullscreen"
+            allowFullScreen
+          />
         </div>
 
         {/* Modal Footer */}

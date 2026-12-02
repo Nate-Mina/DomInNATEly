@@ -51,7 +51,7 @@ export const sunoToTrack = (st: SunoTrack): Track => ({
   description: `Suno AI Track • @${st.handle}`,
   featuredLyrics: st.lyrics,
   lyrics: st.lyrics,
-  audioUrl: st.videoUrl || st.audioUrl,
+  audioUrl: st.audioUrl,
   videoUrl: st.videoUrl,
   embedUrl: st.embedUrl,
   sunoUrl: st.sunoUrl,

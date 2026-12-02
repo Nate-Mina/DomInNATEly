@@ -39,7 +39,6 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
   onSeekHandled,
 }) => {
   const isSuno = Boolean('isSuno' in track ? track.isSuno : track.audioUrl || track.videoUrl);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
   const ytContainerRef = useRef<HTMLDivElement | null>(null);
   const ytPlayerRef = useRef<any>(null);
   const isYtReadyRef = useRef<boolean>(false);
@@ -285,37 +284,11 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
     };
   }, [isSuno, isPlaying]);
 
-  // Suno video play/pause sync
-  useEffect(() => {
-    if (isSuno && videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.play().catch((err) => {
-          console.warn('Suno video autoplay notice:', err);
-        });
-      } else {
-        videoRef.current.pause();
-      }
-    }
-  }, [isPlaying, isSuno, track.id]);
-
-  // Suno video volume & mute sync
-  useEffect(() => {
-    if (isSuno && videoRef.current) {
-      videoRef.current.volume = isMuted ? 0 : volume / 100;
-      videoRef.current.muted = isMuted;
-    }
-  }, [volume, isMuted, isSuno, track.id]);
-
   // Handle Seek Target from Bottom Player Scrubber
   useEffect(() => {
     if (seekTarget === null || seekTarget === undefined) return;
 
-    if (isSuno) {
-      if (videoRef.current) {
-        videoRef.current.currentTime = seekTarget;
-        onSeekHandled?.();
-      }
-    } else {
+    if (!isSuno) {
       if (
         ytPlayerRef.current &&
         isYtReadyRef.current &&
@@ -326,16 +299,16 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
           onSeekHandled?.();
         } catch (e) {}
       }
+    } else {
+      onSeekHandled?.();
     }
   }, [seekTarget, isSuno, onSeekHandled]);
 
-  const thumbnail = 'thumbnail' in track ? track.thumbnail : track.image;
-  const sunoVideoSrc =
-    'videoUrl' in track && track.videoUrl
-      ? track.videoUrl
-      : 'audioUrl' in track && track.audioUrl
-      ? track.audioUrl
-      : `https://cdn1.suno.ai/${track.id}.mp4`;
+  const sunoEmbedBase =
+    'embedUrl' in track && track.embedUrl
+      ? track.embedUrl
+      : `https://suno.com/embed/${track.id}`;
+  const sunoEmbedSrc = `${sunoEmbedBase}${isPlaying ? (sunoEmbedBase.includes('?') ? '&' : '?') + 'autoplay=1' : ''}`;
 
   const sunoMaxWidth =
     size === 'sm'
@@ -351,48 +324,21 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
       } rounded-2xl overflow-hidden border border-white/20 bg-black shadow-2xl group transition-all duration-300`}
     >
       {isSuno ? (
-        /* Suno AI Video Player (9:16 aspect ratio) */
-        <div className="relative w-full h-full bg-black flex items-center justify-center">
-          <video
-            ref={videoRef}
-            key={`suno-video-${track.id}`}
-            src={sunoVideoSrc}
-            poster={thumbnail}
-            controls
-            playsInline
-            preload="auto"
-            className="w-full h-full object-cover bg-black"
-            onTimeUpdate={(e) => {
-              const t = e.currentTarget.currentTime;
-              const d = e.currentTarget.duration;
-              if (!isNaN(t)) {
-                onTimeUpdateRef.current?.(t, isNaN(d) ? 0 : d);
-              }
-            }}
-            onLoadedMetadata={(e) => {
-              const d = e.currentTarget.duration;
-              if (d && !isNaN(d)) {
-                onTimeUpdateRef.current?.(0, d);
-              }
-            }}
-            onPlay={() => {
-              if (!isPlaying) onPlay(track);
-            }}
-            onPause={() => {
-              if (isPlaying) onPause();
-            }}
-            onEnded={() => {
-              if (onEnded) onEnded();
-            }}
-            onError={(e) => {
-              console.warn('Suno video playback error:', e);
-            }}
+        /* Suno AI Interactive Embed Player (decrypts & plays official Suno audio stream) */
+        <div className="relative w-full h-full bg-neutral-950 flex items-center justify-center">
+          <iframe
+            key={`suno-embed-${track.id}-${isPlaying ? 'play' : 'idle'}`}
+            src={encodeURI(sunoEmbedSrc)}
+            title={`Suno Player - ${track.title}`}
+            className="w-full h-full border-0 bg-neutral-950"
+            allow="autoplay; encrypted-media; clipboard-write; fullscreen"
+            allowFullScreen
           />
 
-          {/* Top subtle badge indicating Suno 9:16 Player */}
+          {/* Top subtle badge indicating Suno Player */}
           <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md border border-white/10 text-[10px] font-mono text-cyan-300 font-bold pointer-events-none flex items-center gap-1 z-10">
             <Sparkles className="w-3 h-3 text-cyan-400" />
-            <span>Suno 9:16 Player</span>
+            <span>Suno Player</span>
           </div>
         </div>
       ) : (
