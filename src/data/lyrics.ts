@@ -1,8 +1,10 @@
-import { SUNO_TRACKS } from './sunoData';
+import { SUNO_TRACKS, SUNO_UNEDITED_TRACKS } from './sunoData';
 import { Track, SunoTrack } from '../types';
 
+const ALL_SUNO_LYRIC_TRACKS: SunoTrack[] = [...SUNO_TRACKS, ...SUNO_UNEDITED_TRACKS];
+
 const findSunoLyrics = (searchKey: string): string => {
-  const match = SUNO_TRACKS.find((st) => {
+  const match = ALL_SUNO_LYRIC_TRACKS.find((st) => {
     if (st.id === searchKey) return true;
     const cleanSearch = searchKey.toLowerCase().replace(/[^a-z0-9]/g, '');
     const cleanTitle = st.title.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -86,7 +88,7 @@ export function getTrackLyrics(track: Track | SunoTrack | null | undefined): str
   // 3. Smart Keyword / Title matching in Suno catalogue
   const cleanTitle = (track.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   if (cleanTitle) {
-    const sunoMatch = SUNO_TRACKS.find((st) => {
+    const sunoMatch = ALL_SUNO_LYRIC_TRACKS.find((st) => {
       const cleanSt = st.title.toLowerCase().replace(/[^a-z0-9]/g, '');
       return cleanSt.includes(cleanTitle) || cleanTitle.includes(cleanSt);
     });

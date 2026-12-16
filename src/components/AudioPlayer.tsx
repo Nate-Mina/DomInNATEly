@@ -23,6 +23,7 @@ import {
   Download,
   ExternalLink,
   Loader2,
+  Mic,
 } from 'lucide-react';
 import { Track } from '../types';
 import { downloadSunoMp4 } from '../utils/downloadSunoMp4';
@@ -39,9 +40,10 @@ interface AudioPlayerProps {
   allPlaylists?: {
     youtube: Track[];
     suno: Track[];
+    sunoUnedited?: Track[];
   };
-  onSwitchPlaylist?: (playlistType: 'youtube' | 'suno') => void;
-  currentPlaylistType?: 'youtube' | 'suno';
+  onSwitchPlaylist?: (playlistType: 'youtube' | 'suno' | 'suno-unedited') => void;
+  currentPlaylistType?: 'youtube' | 'suno' | 'suno-unedited';
   disableInternalPlayback?: boolean;
   externalCurrentTime?: number;
   externalDuration?: number;
@@ -89,7 +91,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const [isDownloadingMp4, setIsDownloadingMp4] = useState<boolean>(false);
   const [downloadFallbackUrl, setDownloadFallbackUrl] = useState<string | null>(null);
   const [showQueueModal, setShowQueueModal] = useState<boolean>(false);
-  const [queueTab, setQueueTab] = useState<'current' | 'youtube' | 'suno'>('current');
+  const [queueTab, setQueueTab] = useState<'current' | 'youtube' | 'suno' | 'suno-unedited'>('current');
 
   const displayedQueueTracks = useMemo(() => {
     if (queueTab === 'youtube' && allPlaylists?.youtube) {
@@ -97,6 +99,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     }
     if (queueTab === 'suno' && allPlaylists?.suno) {
       return allPlaylists.suno;
+    }
+    if (queueTab === 'suno-unedited' && allPlaylists?.sunoUnedited) {
+      return allPlaylists.sunoUnedited;
     }
     return playlist;
   }, [queueTab, allPlaylists, playlist]);
@@ -1257,10 +1262,10 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           </div>
 
           {/* Playlist Selection Tabs in Queue */}
-          <div className="p-2 border-b border-white/10 flex items-center gap-1.5 bg-black/20 text-xs">
+          <div className="p-2 border-b border-white/10 flex flex-wrap items-center gap-1.5 bg-black/20 text-xs">
             <button
               onClick={() => setQueueTab('current')}
-              className={`flex-1 py-1.5 px-2 rounded-lg font-semibold text-center transition-all ${
+              className={`flex-1 min-w-[80px] py-1.5 px-2 rounded-lg font-semibold text-center transition-all ${
                 queueTab === 'current'
                   ? 'bg-cyan-500 text-black font-bold shadow-sm'
                   : isDarkMode
@@ -1276,7 +1281,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                   setQueueTab('youtube');
                   if (onSwitchPlaylist) onSwitchPlaylist('youtube');
                 }}
-                className={`flex-1 py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1 transition-all ${
+                className={`flex-1 min-w-[85px] py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1 transition-all ${
                   queueTab === 'youtube'
                     ? 'bg-cyan-500 text-black font-bold shadow-sm'
                     : isDarkMode
@@ -1285,7 +1290,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                 }`}
               >
                 <Disc className="w-3 h-3 text-red-500" />
-                <span>YouTube ({allPlaylists.youtube.length})</span>
+                <span>YT ({allPlaylists.youtube.length})</span>
               </button>
             )}
             {allPlaylists?.suno && (
@@ -1294,7 +1299,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                   setQueueTab('suno');
                   if (onSwitchPlaylist) onSwitchPlaylist('suno');
                 }}
-                className={`flex-1 py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1 transition-all ${
+                className={`flex-1 min-w-[85px] py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1 transition-all ${
                   queueTab === 'suno'
                     ? 'bg-cyan-500 text-black font-bold shadow-sm'
                     : isDarkMode
@@ -1303,7 +1308,25 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                 }`}
               >
                 <Sparkles className="w-3 h-3 text-cyan-400" />
-                <span>Suno ({allPlaylists.suno.length})</span>
+                <span>Hits ({allPlaylists.suno.length})</span>
+              </button>
+            )}
+            {allPlaylists?.sunoUnedited && (
+              <button
+                onClick={() => {
+                  setQueueTab('suno-unedited');
+                  if (onSwitchPlaylist) onSwitchPlaylist('suno-unedited');
+                }}
+                className={`flex-1 min-w-[95px] py-1.5 px-2 rounded-lg font-semibold flex items-center justify-center gap-1 transition-all ${
+                  queueTab === 'suno-unedited'
+                    ? 'bg-cyan-500 text-black font-bold shadow-sm'
+                    : isDarkMode
+                    ? 'text-white/70 hover:bg-white/5'
+                    : 'text-neutral-600 hover:bg-neutral-100'
+                }`}
+              >
+                <Mic className="w-3 h-3 text-cyan-400" />
+                <span>Unedited ({allPlaylists.sunoUnedited.length})</span>
               </button>
             )}
           </div>

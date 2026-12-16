@@ -1,7 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { SUNO_TRACKS, SUNO_PLAYLIST_INFO } from '../data/sunoData';
+import {
+  SUNO_TRACKS,
+  SUNO_PLAYLIST_INFO,
+  SUNO_UNEDITED_TRACKS,
+  SUNO_UNEDITED_PLAYLIST_INFO,
+} from '../data/sunoData';
 import { TRACKS } from '../data/tracks';
-import { SunoTrack } from '../types';
+import { SunoPlaylistInfo, SunoTrack } from '../types';
 import { SunoTrackCard } from './SunoTrackCard';
 import { SunoLyricsModal } from './SunoLyricsModal';
 import { SunoEmbedModal } from './SunoEmbedModal';
@@ -9,7 +14,6 @@ import { SunoShareModal } from './SunoShareModal';
 import { SocialSubscribeBanner } from './SocialSubscribeBanner';
 import {
   Play,
-  Pause,
   Shuffle,
   Search,
   LayoutGrid,
@@ -18,31 +22,38 @@ import {
   Share2,
   Sparkles,
   Music,
-  Clock,
   Disc,
   Flame,
   FileText,
   Tv,
+  Mic,
 } from 'lucide-react';
 
 interface SunoPageProps {
   isDarkMode: boolean;
+  playlistKey?: 'suno' | 'suno-unedited';
+  playlistInfo?: SunoPlaylistInfo;
+  tracks?: SunoTrack[];
   currentTrack: SunoTrack | null;
   isPlaying: boolean;
   onPlayTrack: (track: SunoTrack) => void;
   onTogglePlayPause: () => void;
   onTrackChange: (track: SunoTrack) => void;
   onSwitchToYouTube?: () => void;
+  onSwitchSunoPlaylist?: (key: 'suno' | 'suno-unedited') => void;
 }
 
 export const SunoPage: React.FC<SunoPageProps> = ({
   isDarkMode,
+  playlistKey = 'suno',
+  playlistInfo = SUNO_PLAYLIST_INFO,
+  tracks = SUNO_TRACKS,
   currentTrack,
   isPlaying,
   onPlayTrack,
   onTogglePlayPause,
-  onTrackChange,
   onSwitchToYouTube,
+  onSwitchSunoPlaylist,
 }) => {
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
@@ -54,6 +65,7 @@ export const SunoPage: React.FC<SunoPageProps> = ({
   const [lyricsTrack, setLyricsTrack] = useState<SunoTrack | null>(null);
   const [embedTrack, setEmbedTrack] = useState<SunoTrack | null>(null);
   const [shareTrack, setShareTrack] = useState<SunoTrack | null>(null);
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   // Genre tags extracted from tracks
   const availableTags = useMemo(() => {
@@ -68,15 +80,15 @@ export const SunoPage: React.FC<SunoPageProps> = ({
   }, []);
 
   const formattedTotalDuration = useMemo(() => {
-    const totalSecs = SUNO_PLAYLIST_INFO.totalDurationSeconds || SUNO_TRACKS.reduce((acc, t) => acc + t.duration, 0);
+    const totalSecs = playlistInfo.totalDurationSeconds || tracks.reduce((acc, t) => acc + t.duration, 0);
     const hrs = Math.floor(totalSecs / 3600);
     const mins = Math.floor((totalSecs % 3600) / 60);
-    return `${hrs} hr ${mins} min`;
-  }, []);
+    return hrs > 0 ? `${hrs} hr ${mins} min` : `${mins} min`;
+  }, [playlistInfo.totalDurationSeconds, tracks]);
 
   // Filter & Sort Tracks
   const filteredTracks = useMemo(() => {
-    let list = [...SUNO_TRACKS];
+    let list = [...tracks];
 
     // Search query
     if (searchQuery.trim() !== '') {
@@ -128,7 +140,7 @@ export const SunoPage: React.FC<SunoPageProps> = ({
     });
 
     return list;
-  }, [searchQuery, selectedTag, sortBy]);
+  }, [tracks, searchQuery, selectedTag, sortBy]);
 
   // Quick Play All / Shuffle All
   const handlePlayAll = () => {
@@ -171,14 +183,18 @@ export const SunoPage: React.FC<SunoPageProps> = ({
           <div className="relative flex-shrink-0 group">
             <div className="w-44 h-44 sm:w-52 sm:h-52 md:w-60 md:h-60 rounded-2xl overflow-hidden shadow-2xl border-2 border-white/10 bg-neutral-900">
               <img
-                src={SUNO_PLAYLIST_INFO.cover}
-                alt={SUNO_PLAYLIST_INFO.name}
+                src={playlistInfo.cover}
+                alt={playlistInfo.name}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
             </div>
             <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-cyan-500 text-black font-mono font-bold text-[10px] tracking-wider uppercase shadow-lg shadow-cyan-500/30 flex items-center gap-1.5 whitespace-nowrap">
-              <Flame className="w-3 h-3 fill-current" />
-              <span>Suno Top Hits</span>
+              {playlistKey === 'suno-unedited' ? (
+                <Mic className="w-3 h-3" />
+              ) : (
+                <Flame className="w-3 h-3 fill-current" />
+              )}
+              <span>{playlistKey === 'suno-unedited' ? 'Unedited Vocals' : 'Suno Top Hits'}</span>
             </div>
           </div>
 
@@ -196,7 +212,7 @@ export const SunoPage: React.FC<SunoPageProps> = ({
                     isDarkMode ? 'bg-white/5 border-white/10 text-white/70' : 'bg-neutral-100 border-neutral-300 text-neutral-700'
                   }`}
                 >
-                  {SUNO_TRACKS.length} Official Tracks
+                  {tracks.length} Official Tracks
                 </span>
                 <span
                   className={`px-3 py-1 rounded-full text-xs font-mono border ${
@@ -209,12 +225,12 @@ export const SunoPage: React.FC<SunoPageProps> = ({
 
               {/* Title */}
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight">
-                {SUNO_PLAYLIST_INFO.name}
+                {playlistInfo.name}
               </h1>
 
               {/* Creator & Links */}
               <div className="mt-2 flex flex-wrap items-center justify-center md:justify-start gap-2 sm:gap-3 text-xs sm:text-sm font-medium">
-                <span className="text-cyan-400 font-bold">{SUNO_PLAYLIST_INFO.user_display_name}</span>
+                <span className="text-cyan-400 font-bold">{playlistInfo.user_display_name}</span>
                 <span className="opacity-40">•</span>
                 <a
                   href="https://tiktok.com/@domInNATEly"
@@ -254,7 +270,12 @@ export const SunoPage: React.FC<SunoPageProps> = ({
                   isDarkMode ? 'text-white/70' : 'text-neutral-600'
                 }`}
               >
-                {SUNO_PLAYLIST_INFO.description}. Stream the official Suno AI audio collection featuring high-fidelity guitars, dual vocal anthems, hard-hitting trap beats, and psychological lyricism.
+                {playlistInfo.description
+                  ? `${playlistInfo.description}. `
+                  : ''}
+                {playlistKey === 'suno-unedited'
+                  ? 'Unfiltered vocal performances, raw studio takes, and alternate versions from DomInNATEly.'
+                  : 'Stream the official Suno AI audio collection featuring high-fidelity guitars, dual vocal anthems, hard-hitting trap beats, and psychological lyricism.'}
               </p>
             </div>
 
@@ -284,7 +305,7 @@ export const SunoPage: React.FC<SunoPageProps> = ({
 
               <a
                 id="suno-open-official-btn"
-                href={SUNO_PLAYLIST_INFO.url}
+                href={playlistInfo.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`px-4 py-2.5 rounded-full border text-sm font-semibold flex items-center gap-1.5 transition-all ${
@@ -296,6 +317,36 @@ export const SunoPage: React.FC<SunoPageProps> = ({
                 <span>Open on Suno</span>
                 <ExternalLink className="w-3.5 h-3.5 opacity-70" />
               </a>
+
+              {onSwitchSunoPlaylist && (
+                <button
+                  id="switch-suno-playlist-hero-btn"
+                  onClick={() =>
+                    onSwitchSunoPlaylist(playlistKey === 'suno' ? 'suno-unedited' : 'suno')
+                  }
+                  className={`px-4 py-2.5 rounded-full border text-sm font-semibold flex items-center gap-1.5 transition-all ${
+                    isDarkMode
+                      ? 'bg-white/5 border-white/10 text-cyan-300 hover:bg-white/10 hover:border-cyan-400/40'
+                      : 'bg-neutral-100 border-neutral-300 text-cyan-700 hover:bg-neutral-200'
+                  }`}
+                >
+                  {playlistKey === 'suno' ? (
+                    <>
+                      <Mic className="w-4 h-4 text-cyan-400" />
+                      <span>
+                        {SUNO_UNEDITED_PLAYLIST_INFO.name} ({SUNO_UNEDITED_TRACKS.length})
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Flame className="w-4 h-4 text-cyan-400" />
+                      <span>
+                        {SUNO_PLAYLIST_INFO.name} ({SUNO_TRACKS.length})
+                      </span>
+                    </>
+                  )}
+                </button>
+              )}
 
               {onSwitchToYouTube && (
                 <button
@@ -313,7 +364,10 @@ export const SunoPage: React.FC<SunoPageProps> = ({
               )}
 
               <button
-                onClick={() => setShareTrack(null)}
+                onClick={() => {
+                  setShareTrack(null);
+                  setIsShareOpen(true);
+                }}
                 className={`p-2.5 rounded-full border transition-all ${
                   isDarkMode
                     ? 'bg-white/5 border-white/10 text-white/80 hover:text-cyan-400 hover:border-cyan-400/40'
@@ -363,7 +417,7 @@ export const SunoPage: React.FC<SunoPageProps> = ({
                 : 'bg-white border-neutral-300 text-neutral-800'
             }`}
           >
-            <option value="index">Tracklist Order (#1 - #{SUNO_TRACKS.length})</option>
+            <option value="index">Tracklist Order (#1 - #{tracks.length})</option>
             <option value="title">Title (A to Z)</option>
             <option value="duration-desc">Duration (Longest first)</option>
             <option value="duration-asc">Duration (Shortest first)</option>
@@ -428,7 +482,7 @@ export const SunoPage: React.FC<SunoPageProps> = ({
           </button>
         ))}
         <span className="text-[11px] font-mono opacity-50 ml-auto whitespace-nowrap">
-          Showing {filteredTracks.length} of {SUNO_TRACKS.length} tracks
+          Showing {filteredTracks.length} of {tracks.length} tracks
         </span>
       </div>
 
@@ -441,14 +495,17 @@ export const SunoPage: React.FC<SunoPageProps> = ({
           >
             {filteredTracks.map((track) => (
               <SunoTrackCard
-                key={`${track.id}-${track.index}`}
+                key={`${playlistKey}-${track.id}-${track.index}`}
                 track={track}
                 isPlaying={isPlaying}
                 isCurrentTrack={currentTrack?.id === track.id}
                 onPlay={(t) => onPlayTrack(t)}
                 onOpenLyrics={(t) => setLyricsTrack(t)}
                 onOpenEmbed={handleOpenEmbed}
-                onOpenShare={(t) => setShareTrack(t)}
+                onOpenShare={(t) => {
+                  setShareTrack(t);
+                  setIsShareOpen(true);
+                }}
                 isDarkMode={isDarkMode}
               />
             ))}
@@ -550,6 +607,7 @@ export const SunoPage: React.FC<SunoPageProps> = ({
                       onClick={(e) => {
                         e.stopPropagation();
                         setShareTrack(track);
+                        setIsShareOpen(true);
                       }}
                       className="p-1.5 rounded-lg border border-white/10 hover:border-cyan-400 hover:text-cyan-400 transition-colors"
                       title="Share"
@@ -593,13 +651,18 @@ export const SunoPage: React.FC<SunoPageProps> = ({
         track={embedTrack}
         onClose={() => setEmbedTrack(null)}
         isDarkMode={isDarkMode}
+        playlistInfo={playlistInfo}
       />
 
       <SunoShareModal
         track={shareTrack}
-        isOpen={Boolean(shareTrack || shareTrack === null && false)} // handles both
-        onClose={() => setShareTrack(null)}
+        isOpen={isShareOpen}
+        onClose={() => {
+          setIsShareOpen(false);
+          setShareTrack(null);
+        }}
         isDarkMode={isDarkMode}
+        playlistInfo={playlistInfo}
       />
     </div>
   );

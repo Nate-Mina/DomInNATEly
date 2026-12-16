@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { SunoTrack } from '../types';
+import { SunoPlaylistInfo, SunoTrack } from '../types';
+import { SUNO_PLAYLIST_INFO } from '../data/sunoData';
 import { X, ExternalLink, Video, Disc3, Sparkles, Download, Loader2 } from 'lucide-react';
 import { downloadSunoMp4 } from '../utils/downloadSunoMp4';
 
@@ -7,12 +8,14 @@ interface SunoEmbedModalProps {
   track: SunoTrack | null;
   onClose: () => void;
   isDarkMode: boolean;
+  playlistInfo?: SunoPlaylistInfo;
 }
 
 export const SunoEmbedModal: React.FC<SunoEmbedModalProps> = ({
   track,
   onClose,
   isDarkMode,
+  playlistInfo = SUNO_PLAYLIST_INFO,
 }) => {
   const [activeTab, setActiveTab] = useState<'embed' | 'video'>('embed');
   const [isDownloadingMp4, setIsDownloadingMp4] = useState(false);
@@ -215,12 +218,12 @@ export const SunoEmbedModal: React.FC<SunoEmbedModalProps> = ({
           </div>
 
           <a
-            href={`https://suno.com/playlist/26af3597-73d4-491c-a9b3-aac9a0d55c82`}
+            href={playlistInfo.url}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-cyan-400 underline underline-offset-2 flex items-center gap-1 font-mono text-[11px]"
           >
-            <span>DomInNATEly Top Hits Playlist</span>
+            <span>{playlistInfo.name} Playlist</span>
             <ExternalLink className="w-3 h-3" />
           </a>
         </div>

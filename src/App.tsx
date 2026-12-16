@@ -1,6 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { TRACKS, PLAYLIST_URL, YOUTUBE_CHANNEL_URL, YOUTUBE_PLAYLIST_INFO } from './data/tracks';
-import { SUNO_TRACKS } from './data/sunoData';
+import {
+  SUNO_PLAYLIST_INFO,
+  SUNO_TRACKS,
+  SUNO_UNEDITED_PLAYLIST_INFO,
+  SUNO_UNEDITED_TRACKS,
+} from './data/sunoData';
 import { Track, SunoTrack, ActivePage, SortField, CategoryFilter, sunoToTrack } from './types';
 import { Header } from './components/Header';
 import { TrackCard } from './components/TrackCard';
@@ -15,7 +20,7 @@ import { SunoPage } from './components/SunoPage';
 import { ShowcaseVideoPlayer } from './components/ShowcaseVideoPlayer';
 import { SocialSubscribeBanner } from './components/SocialSubscribeBanner';
 import { SocialFooter } from './components/SocialFooter';
-import { Play, Pause, Shuffle, LayoutGrid, List, Music, Sparkles, Disc, Heart, Share2, ExternalLink, Flame, Clock, Tv, FileText } from 'lucide-react';
+import { Play, Pause, Shuffle, LayoutGrid, List, Music, Sparkles, Disc, Heart, Share2, ExternalLink, Flame, Clock, Tv, FileText, Mic } from 'lucide-react';
 
 export default function App() {
   // Dark Mode state with safe localStorage persistence
@@ -108,15 +113,28 @@ export default function App() {
   }, [isDarkMode]);
 
   // Suno Tracks converted to standard Track interface for AudioPlayer
-  const sunoTracksAsStandard = useMemo(() => SUNO_TRACKS.map(sunoToTrack), []);
+  const sunoTracksAsStandard = useMemo(
+    () => SUNO_TRACKS.map((st) => sunoToTrack(st, 'suno')),
+    []
+  );
+  const sunoUneditedTracksAsStandard = useMemo(
+    () => SUNO_UNEDITED_TRACKS.map((st) => sunoToTrack(st, 'suno-unedited')),
+    []
+  );
 
   // Active Suno Track synced with currentTrack
   const activeSunoTrack = useMemo(() => {
+    const activePool = activePage === 'suno-unedited' ? SUNO_UNEDITED_TRACKS : SUNO_TRACKS;
     if (currentTrack?.isSuno) {
-      return SUNO_TRACKS.find((st) => st.id === currentTrack.id) || currentSunoTrack;
+      const matchInCurrentPool = activePool.find((st) => st.id === currentTrack.id);
+      if (matchInCurrentPool) return matchInCurrentPool;
+      const matchInHits = SUNO_TRACKS.find((st) => st.id === currentTrack.id);
+      if (matchInHits) return matchInHits;
+      const matchInUnedited = SUNO_UNEDITED_TRACKS.find((st) => st.id === currentTrack.id);
+      if (matchInUnedited) return matchInUnedited;
     }
     return currentSunoTrack;
-  }, [currentTrack, currentSunoTrack]);
+  }, [currentTrack, currentSunoTrack, activePage]);
 
   // Shared Playback Progress & Scrubber State between Showcase and Sticky Player
   const [playbackTime, setPlaybackTime] = useState<number>(0);
@@ -155,10 +173,13 @@ export default function App() {
   };
 
   // Handle Play/Pause for Suno Tracks (seamlessly links to sticky AudioPlayer)
-  const handlePlaySunoTrack = (sunoTrack: SunoTrack) => {
+  const handlePlaySunoTrack = (
+    sunoTrack: SunoTrack,
+    playlistKey: 'suno' | 'suno-unedited' = activePage === 'suno-unedited' ? 'suno-unedited' : 'suno'
+  ) => {
     setCurrentSunoTrack(sunoTrack);
-    const converted = sunoToTrack(sunoTrack);
-    if (currentTrack?.id === converted.id) {
+    const converted = sunoToTrack(sunoTrack, playlistKey);
+    if (currentTrack?.id === converted.id && currentTrack?.sunoPlaylistKey === playlistKey) {
       setIsPlaying(!isPlaying);
       setIsSunoPlaying(!isPlaying);
     } else {
@@ -217,11 +238,27 @@ export default function App() {
 
   // Playlist passed to sticky AudioPlayer
   const activePlaylistForAudioPlayer = useMemo(() => {
-    if (activePage === 'suno' || currentTrack?.isSuno) {
+    if (currentTrack?.isSuno) {
+      if (currentTrack.sunoPlaylistKey === 'suno-unedited') {
+        return sunoUneditedTracksAsStandard;
+      }
+      return sunoTracksAsStandard;
+    }
+    if (activePage === 'suno-unedited') {
+      return sunoUneditedTracksAsStandard;
+    }
+    if (activePage === 'suno') {
       return sunoTracksAsStandard;
     }
     return filteredAndSortedTracks.length > 0 ? filteredAndSortedTracks : TRACKS;
-  }, [activePage, currentTrack?.isSuno, sunoTracksAsStandard, filteredAndSortedTracks]);
+  }, [
+    activePage,
+    currentTrack?.isSuno,
+    currentTrack?.sunoPlaylistKey,
+    sunoTracksAsStandard,
+    sunoUneditedTracksAsStandard,
+    filteredAndSortedTracks,
+  ]);
 
   // Quick Play All / Shuffle All
   const handlePlayAll = () => {
@@ -249,7 +286,18 @@ export default function App() {
       <Header
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
-        trackCount={activePage === 'suno' ? SUNO_TRACKS.length : TRACKS.length}
+        trackCount={
+          activePage === 'suno'
+            ? SUNO_TRACKS.length
+            : activePage === 'suno-unedited'
+            ? SUNO_UNEDITED_TRACKS.length
+            : TRACKS.length
+        }
+        sunoPlaylistUrl={
+          activePage === 'suno-unedited'
+            ? SUNO_UNEDITED_PLAYLIST_INFO.url
+            : SUNO_PLAYLIST_INFO.url
+        }
         onQuickShareAll={() => setSharingTrack(currentTrack || TRACKS[0])}
       />
 
@@ -287,8 +335,25 @@ export default function App() {
                 : 'bg-white border-neutral-300 text-neutral-800 hover:bg-neutral-100'
             }`}
           >
-            <Sparkles className="w-4 h-4 text-cyan-400" />
-            <span>Suno AI Playlist ({SUNO_TRACKS.length} Tracks)</span>
+            <Sparkles className={`w-4 h-4 ${activePage === 'suno' ? 'text-black' : 'text-cyan-400'}`} />
+            <span>Suno Top Hits ({SUNO_TRACKS.length} Tracks)</span>
+          </button>
+
+          <button
+            id="tab-suno-unedited-playlist"
+            onClick={() => {
+              setActivePage('suno-unedited');
+            }}
+            className={`px-5 py-2.5 rounded-full font-bold text-xs sm:text-sm flex items-center gap-2 transition-all border shadow-sm ${
+              activePage === 'suno-unedited'
+                ? 'bg-cyan-500 text-black border-cyan-400 shadow-cyan-500/25 ring-2 ring-cyan-400/40'
+                : isDarkMode
+                ? 'bg-white/5 border-white/10 text-white/80 hover:bg-white/10 hover:text-cyan-400'
+                : 'bg-white border-neutral-300 text-neutral-800 hover:bg-neutral-100'
+            }`}
+          >
+            <Mic className={`w-4 h-4 ${activePage === 'suno-unedited' ? 'text-black' : 'text-cyan-400'}`} />
+            <span>Suno Unedited Vocals ({SUNO_UNEDITED_TRACKS.length} Tracks)</span>
           </button>
         </div>
 
@@ -304,18 +369,24 @@ export default function App() {
                 : 'xl:col-span-6 transition-all duration-300'
             }
           >
-            {activePage === 'suno' ? (
+            {activePage === 'suno' || activePage === 'suno-unedited' ? (
               <SunoPage
                 isDarkMode={isDarkMode}
+                playlistKey={activePage}
+                playlistInfo={
+                  activePage === 'suno-unedited' ? SUNO_UNEDITED_PLAYLIST_INFO : SUNO_PLAYLIST_INFO
+                }
+                tracks={activePage === 'suno-unedited' ? SUNO_UNEDITED_TRACKS : SUNO_TRACKS}
                 currentTrack={activeSunoTrack}
                 isPlaying={isPlaying && Boolean(currentTrack?.isSuno)}
-                onPlayTrack={handlePlaySunoTrack}
+                onPlayTrack={(st) => handlePlaySunoTrack(st, activePage)}
                 onTogglePlayPause={() => {
                   setIsPlaying(!isPlaying);
                   setIsSunoPlaying(!isPlaying);
                 }}
-                onTrackChange={handlePlaySunoTrack}
+                onTrackChange={(st) => handlePlaySunoTrack(st, activePage)}
                 onSwitchToYouTube={() => setActivePage('youtube')}
+                onSwitchSunoPlaylist={(key) => setActivePage(key)}
               />
             ) : (
               <>
@@ -478,7 +549,20 @@ export default function App() {
                       }`}
                     >
                       <Sparkles className="w-4 h-4" />
-                      <span>Switch to Suno Playlist ({SUNO_TRACKS.length})</span>
+                      <span>Suno Top Hits ({SUNO_TRACKS.length})</span>
+                    </button>
+
+                    <button
+                      id="switch-to-suno-unedited-hero-btn"
+                      onClick={() => setActivePage('suno-unedited')}
+                      className={`px-4 py-2.5 rounded-full border text-sm font-semibold flex items-center gap-1.5 transition-all ${
+                        isDarkMode
+                          ? 'bg-white/5 border-white/10 text-cyan-300 hover:bg-white/10'
+                          : 'bg-neutral-100 border-neutral-300 text-cyan-700 hover:bg-neutral-200'
+                      }`}
+                    >
+                      <Mic className="w-4 h-4" />
+                      <span>Unedited Vocals ({SUNO_UNEDITED_TRACKS.length})</span>
                     </button>
                   </div>
                 </div>
@@ -744,7 +828,13 @@ export default function App() {
 
       {/* Right Column: Immersive UI Now Playing Showcase Stage (Desktop XL) */}
       {(() => {
-        const showcaseTrack = currentTrack || (activePage === 'suno' ? sunoTracksAsStandard[0] : TRACKS[0]);
+        const showcaseTrack =
+          currentTrack ||
+          (activePage === 'suno-unedited'
+            ? sunoUneditedTracksAsStandard[0]
+            : activePage === 'suno'
+            ? sunoTracksAsStandard[0]
+            : TRACKS[0]);
         if (!showcaseTrack || !isDesktopXL) return null;
         return (
           <aside
@@ -1028,23 +1118,34 @@ export default function App() {
         allPlaylists={{
           youtube: filteredAndSortedTracks.length > 0 ? filteredAndSortedTracks : TRACKS,
           suno: sunoTracksAsStandard,
+          sunoUnedited: sunoUneditedTracksAsStandard,
         }}
         onSwitchPlaylist={(type) => {
           setActivePage(type);
           if (type === 'suno' && SUNO_TRACKS.length > 0) {
-            handlePlaySunoTrack(SUNO_TRACKS[0]);
+            handlePlaySunoTrack(SUNO_TRACKS[0], 'suno');
+          } else if (type === 'suno-unedited' && SUNO_UNEDITED_TRACKS.length > 0) {
+            handlePlaySunoTrack(SUNO_UNEDITED_TRACKS[0], 'suno-unedited');
           } else if (type === 'youtube' && TRACKS.length > 0) {
             handlePlayTrack(TRACKS[0]);
           }
         }}
-        currentPlaylistType={currentTrack?.isSuno ? 'suno' : 'youtube'}
+        currentPlaylistType={
+          currentTrack?.isSuno
+            ? currentTrack.sunoPlaylistKey === 'suno-unedited'
+              ? 'suno-unedited'
+              : 'suno'
+            : 'youtube'
+        }
         onTrackChange={(track) => {
           setCurrentTrack(track);
           setIsPlaying(true);
           setPlaybackTime(0);
           setPlaybackDuration(track.durationSeconds || 0);
           if (track.isSuno) {
-            const st = SUNO_TRACKS.find((s) => s.id === track.id);
+            const pool =
+              track.sunoPlaylistKey === 'suno-unedited' ? SUNO_UNEDITED_TRACKS : SUNO_TRACKS;
+            const st = pool.find((s) => s.id === track.id);
             if (st) {
               setCurrentSunoTrack(st);
               setIsSunoPlaying(true);

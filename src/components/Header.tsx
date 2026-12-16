@@ -3,21 +3,24 @@ import { ExternalLink, Music2, Share2, Disc3, Sparkles, User } from 'lucide-reac
 import { PLAYLIST_URL, YOUTUBE_CHANNEL_URL } from '../data/tracks';
 import { SUNO_PLAYLIST_INFO } from '../data/sunoData';
 import { ABOUT_ME_URL } from '../data/socials';
+import { ActivePage } from '../types';
 
 interface HeaderProps {
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
   trackCount: number;
   onQuickShareAll?: () => void;
-  onSelectTab?: (tab: 'youtube' | 'suno') => void;
-  activeTab?: 'youtube' | 'suno';
+  onSelectTab?: (tab: ActivePage) => void;
+  activeTab?: ActivePage;
+  sunoPlaylistUrl?: string;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   isDarkMode,
   onToggleDarkMode,
   trackCount,
-  onQuickShareAll
+  onQuickShareAll,
+  sunoPlaylistUrl = SUNO_PLAYLIST_INFO.url,
 }) => {
   return (
     <header
@@ -134,7 +137,7 @@ export const Header: React.FC<HeaderProps> = ({
 
             <a
               id="suno-playlist-header-link"
-              href={SUNO_PLAYLIST_INFO.url}
+              href={sunoPlaylistUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold uppercase tracking-wider transition-all ${

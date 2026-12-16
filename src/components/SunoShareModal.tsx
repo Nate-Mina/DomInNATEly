@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Check, Copy, Share2, ExternalLink } from 'lucide-react';
-import { SunoTrack } from '../types';
+import { SunoPlaylistInfo, SunoTrack } from '../types';
 import { SUNO_PLAYLIST_INFO } from '../data/sunoData';
 
 interface SunoShareModalProps {
@@ -8,6 +8,7 @@ interface SunoShareModalProps {
   isOpen: boolean;
   onClose: () => void;
   isDarkMode: boolean;
+  playlistInfo?: SunoPlaylistInfo;
 }
 
 export const SunoShareModal: React.FC<SunoShareModalProps> = ({
@@ -15,15 +16,16 @@ export const SunoShareModal: React.FC<SunoShareModalProps> = ({
   isOpen,
   onClose,
   isDarkMode,
+  playlistInfo = SUNO_PLAYLIST_INFO,
 }) => {
   const [copied, setCopied] = useState(false);
   const [copiedPlaylist, setCopiedPlaylist] = useState(false);
 
   if (!isOpen) return null;
 
-  const trackUrl = track ? track.sunoUrl : SUNO_PLAYLIST_INFO.url;
-  const title = track ? track.title : SUNO_PLAYLIST_INFO.name;
-  const subtitle = track ? track.artist : `Curated playlist by ${SUNO_PLAYLIST_INFO.user_display_name}`;
+  const trackUrl = track ? track.sunoUrl : playlistInfo.url;
+  const title = track ? track.title : playlistInfo.name;
+  const subtitle = track ? track.artist : `Curated playlist by ${playlistInfo.user_display_name}`;
 
   const handleCopyTrack = async () => {
     try {
@@ -37,7 +39,7 @@ export const SunoShareModal: React.FC<SunoShareModalProps> = ({
 
   const handleCopyPlaylist = async () => {
     try {
-      await navigator.clipboard.writeText(SUNO_PLAYLIST_INFO.url);
+      await navigator.clipboard.writeText(playlistInfo.url);
       setCopiedPlaylist(true);
       setTimeout(() => setCopiedPlaylist(false), 2000);
     } catch {
@@ -95,7 +97,7 @@ export const SunoShareModal: React.FC<SunoShareModalProps> = ({
           }`}
         >
           <img
-            src={track ? track.image : SUNO_PLAYLIST_INFO.cover}
+            src={track ? track.image : playlistInfo.cover}
             alt={title}
             className="w-12 h-12 rounded-lg object-cover border border-white/10"
           />
@@ -135,13 +137,13 @@ export const SunoShareModal: React.FC<SunoShareModalProps> = ({
           {track && (
             <div>
               <label className="text-[11px] font-mono uppercase tracking-wider opacity-60 block mb-1.5">
-                DomInNATEly Top Hits Playlist Link
+                {playlistInfo.name} Playlist Link
               </label>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
                   readOnly
-                  value={SUNO_PLAYLIST_INFO.url}
+                  value={playlistInfo.url}
                   className={`flex-1 px-3 py-2 rounded-xl text-xs font-mono border focus:outline-none ${
                     isDarkMode
                       ? 'bg-neutral-900 border-white/10 text-white/90'
@@ -177,7 +179,7 @@ export const SunoShareModal: React.FC<SunoShareModalProps> = ({
 
         <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs">
           <a
-            href={SUNO_PLAYLIST_INFO.url}
+            href={playlistInfo.url}
             target="_blank"
             rel="noopener noreferrer"
             className="text-cyan-400 hover:underline flex items-center gap-1 font-mono text-[11px]"
