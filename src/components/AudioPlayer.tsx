@@ -17,9 +17,15 @@ import {
   Disc,
   Sparkles,
   FileText,
-  X
+  X,
+  Video,
+  Disc3,
+  Download,
+  ExternalLink,
+  Loader2,
 } from 'lucide-react';
 import { Track } from '../types';
+import { downloadSunoMp4 } from '../utils/downloadSunoMp4';
 
 interface AudioPlayerProps {
   currentTrack: Track | null;
@@ -79,6 +85,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const [isShuffle, setIsShuffle] = useState<boolean>(false);
   const [isRepeat, setIsRepeat] = useState<boolean>(false);
   const [showVideoModal, setShowVideoModal] = useState<boolean>(false);
+  const [sunoModalMode, setSunoModalMode] = useState<'embed' | 'video'>('embed');
+  const [isDownloadingMp4, setIsDownloadingMp4] = useState<boolean>(false);
+  const [downloadFallbackUrl, setDownloadFallbackUrl] = useState<string | null>(null);
   const [showQueueModal, setShowQueueModal] = useState<boolean>(false);
   const [queueTab, setQueueTab] = useState<'current' | 'youtube' | 'suno'>('current');
 
@@ -94,6 +103,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const [isExpandedMobile, setIsExpandedMobile] = useState<boolean>(false);
 
   const playerRef = useRef<any>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const timerRef = useRef<any>(null);
   const setupTimeoutRef = useRef<any>(null);
   const ytContainerRef = useRef<HTMLDivElement | null>(null);
@@ -187,6 +197,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   // Clean up YouTube player when disabled or when switching to Suno track
   useEffect(() => {
+    setDownloadFallbackUrl(null);
     if (!currentTrack) return;
 
     if (disableInternalPlayback || isSunoTrack) {
@@ -525,6 +536,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       return;
     }
     if (isSunoTrack) {
+      if (showVideoModal && sunoModalMode === 'video' && videoRef.current) {
+        videoRef.current.currentTime = targetTime;
+      }
       return;
     }
     if (playerRef.current && typeof playerRef.current.seekTo === 'function') {
@@ -548,7 +562,14 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     }
     onVolumeChange?.(newVol, nextMuted);
 
-    if (disableInternalPlayback || isSunoTrack) return;
+    if (disableInternalPlayback) return;
+
+    if (isSunoTrack) {
+      if (showVideoModal && sunoModalMode === 'video' && videoRef.current) {
+        videoRef.current.volume = nextMuted ? 0 : newVol / 100;
+      }
+      return;
+    }
 
     if (playerRef.current && typeof playerRef.current.setVolume === 'function') {
       try {
@@ -570,7 +591,14 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     setIsMuted(nextMuted);
     onVolumeChange?.(volume, nextMuted);
 
-    if (disableInternalPlayback || isSunoTrack) return;
+    if (disableInternalPlayback) return;
+
+    if (isSunoTrack) {
+      if (showVideoModal && sunoModalMode === 'video' && videoRef.current) {
+        videoRef.current.muted = nextMuted;
+      }
+      return;
+    }
 
     if (!playerRef.current) return;
     try {
@@ -699,18 +727,78 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   const sunoEmbedBase = currentTrack.embedUrl || `https://suno.com/embed/${currentTrack.id}`;
   const sunoEmbedSrc = `${sunoEmbedBase}${isPlaying ? (sunoEmbedBase.includes('?') ? '&' : '?') + 'autoplay=1' : ''}`;
+  const sunoVideoSrc = currentTrack.videoUrl || `https://cdn1.suno.ai/${currentTrack.id}.mp4`;
+  const sunoSongUrl = currentTrack.sunoUrl || `https://suno.com/song/${currentTrack.id}`;
+
+  const handleDownloadMp4 = async () => {
+    if (!isSunoTrack || isDownloadingMp4) return;
+    setIsDownloadingMp4(true);
+    setDownloadFallbackUrl(null);
+    const result = await downloadSunoMp4({
+      id: currentTrack.id,
+      title: currentTrack.title,
+      videoUrl: sunoVideoSrc,
+      sunoUrl: sunoSongUrl,
+    });
+    setIsDownloadingMp4(false);
+    if (result.status !== 'downloaded') {
+      setDownloadFallbackUrl(result.sunoUrl);
+    }
+  };
 
   const videoViewportContent = disableInternalPlayback ? null : (
     <div className="w-full h-full relative bg-black flex items-center justify-center overflow-hidden rounded-2xl">
       {isSunoTrack && showVideoModal ? (
-        <iframe
-          key={`modal-suno-embed-${currentTrack.id}-${isPlaying ? 'play' : 'idle'}`}
-          src={encodeURI(sunoEmbedSrc)}
-          title={`Suno Embed - ${currentTrack.title}`}
-          className="w-full h-full border-0 bg-neutral-950"
-          allow="autoplay; encrypted-media; clipboard-write; fullscreen"
-          allowFullScreen
-        />
+        sunoModalMode === 'embed' ? (
+          <iframe
+            key={`modal-suno-embed-${currentTrack.id}-${isPlaying ? 'play' : 'idle'}`}
+            src={encodeURI(sunoEmbedSrc)}
+            title={`Suno Embed - ${currentTrack.title}`}
+            className="w-full h-full border-0 bg-neutral-950"
+            allow="autoplay; encrypted-media; clipboard-write; fullscreen"
+            allowFullScreen
+          />
+        ) : (
+          <video
+            ref={videoRef}
+            key={`modal-suno-video-${currentTrack.id}`}
+            src={encodeURI(sunoVideoSrc)}
+            controls
+            playsInline
+            muted={isMuted}
+            poster={currentTrack.thumbnail}
+            className="w-full h-full object-contain bg-black"
+            onTimeUpdate={(e) => {
+              const t = e.currentTarget.currentTime;
+              if (!isNaN(t)) {
+                currentTimeRef.current = t;
+                setCurrentTime(t);
+              }
+            }}
+            onLoadedMetadata={(e) => {
+              const d = e.currentTarget.duration;
+              if (d && !isNaN(d) && d > 0) {
+                durationRef.current = d;
+                setDuration(d);
+              }
+              if (isPlaying) {
+                e.currentTarget.play().catch(() => {});
+              }
+            }}
+            onEnded={() => {
+              if (isRepeatRef.current) {
+                if (videoRef.current) {
+                  videoRef.current.currentTime = 0;
+                  videoRef.current.play().catch(() => {});
+                }
+              } else {
+                setTimeout(() => {
+                  handleNextRef.current();
+                }, 0);
+              }
+            }}
+          />
+        )
       ) : null}
       <div
         ref={ytContainerRef}
@@ -734,19 +822,55 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         >
           <div
             className={`relative w-full ${
-              isSunoTrack ? 'max-w-sm sm:max-w-[380px] aspect-[9/16] max-h-[90vh]' : 'max-w-3xl aspect-video'
+              isSunoTrack ? 'max-w-sm sm:max-w-[400px] aspect-[9/16] max-h-[90vh]' : 'max-w-3xl aspect-video'
             } bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10 flex flex-col transition-all duration-300`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-3 bg-neutral-950/90 border-b border-white/10 flex items-center justify-between text-xs">
-              <span className="font-bold text-white truncate max-w-[80%]">
-                {currentTrack.title} — {currentTrack.artist}
+            <div className="p-3 bg-neutral-950/90 border-b border-white/10 flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-white truncate flex-1">
+                {currentTrack.title}
               </span>
+              {isSunoTrack && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center p-0.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setSunoModalMode('embed')}
+                      className={`px-2 py-1 rounded-md flex items-center gap-1 ${
+                        sunoModalMode === 'embed' ? 'bg-cyan-500 text-black' : 'text-white/70 hover:text-white'
+                      }`}
+                    >
+                      <Disc3 className="w-3 h-3" />
+                      <span>Embed</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSunoModalMode('video')}
+                      className={`px-2 py-1 rounded-md flex items-center gap-1 ${
+                        sunoModalMode === 'video' ? 'bg-cyan-500 text-black' : 'text-white/70 hover:text-white'
+                      }`}
+                    >
+                      <Video className="w-3 h-3" />
+                      <span>Video</span>
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDownloadMp4}
+                    disabled={isDownloadingMp4}
+                    className="px-2 py-1 rounded-md bg-white/10 hover:bg-cyan-500 hover:text-black text-cyan-300 font-bold flex items-center gap-1 disabled:opacity-60"
+                    title="Download MP4"
+                  >
+                    {isDownloadingMp4 ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                    <span>MP4</span>
+                  </button>
+                </div>
+              )}
               <button
                 onClick={() => setShowVideoModal(false)}
-                className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-xs font-semibold transition-colors"
+                className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-xs font-semibold transition-colors shrink-0"
               >
-                Close Video Mode
+                Close
               </button>
             </div>
             <div className="flex-1 w-full h-full relative">
@@ -765,6 +889,33 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
             : 'bg-white/95 border-neutral-200 text-neutral-900'
         }`}
       >
+        {/* Non-blocking MP4 download notice if Suno requires login */}
+        {downloadFallbackUrl && isSunoTrack && (
+          <div className="border-b border-cyan-500/30 bg-neutral-950/95 px-4 py-2 text-xs text-white flex flex-wrap items-center justify-between gap-2">
+            <span className="text-white/80">
+              Suno protects direct MP4 CDN downloads unless signed in on Suno.
+            </span>
+            <div className="flex items-center gap-2">
+              <a
+                href={downloadFallbackUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1 rounded-md bg-cyan-500 text-black font-bold inline-flex items-center gap-1 hover:bg-cyan-400"
+              >
+                <span>Open on Suno to Download MP4</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setDownloadFallbackUrl(null)}
+                className="text-white/60 hover:text-white px-2 py-1"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Compact Suno Interactive Audio Dock (mobile/tablet only when playing outside video modal) */}
         {!disableInternalPlayback && isSunoTrack && !showVideoModal && isPlaying && (
           <div className="border-b border-white/10 bg-neutral-950">
@@ -1028,6 +1179,30 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                 >
                   <FileText className="w-3.5 h-3.5 text-cyan-400" />
                   <span className="hidden lg:inline text-[11px] uppercase tracking-wider">Lyrics</span>
+                </button>
+              )}
+
+              {/* Download MP4 Button for Suno Tracks */}
+              {isSunoTrack && (
+                <button
+                  id="player-download-mp4-btn"
+                  type="button"
+                  onClick={handleDownloadMp4}
+                  disabled={isDownloadingMp4}
+                  className={`p-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-all disabled:opacity-60 ${
+                    isDarkMode
+                      ? 'bg-white/5 border-white/10 text-white/80 hover:text-cyan-400 hover:bg-white/10'
+                      : 'bg-neutral-100 border-neutral-300 text-neutral-700 hover:text-black hover:bg-neutral-200'
+                  }`}
+                  title="Download Suno MP4"
+                  aria-label="Download MP4"
+                >
+                  {isDownloadingMp4 ? (
+                    <Loader2 className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5 text-cyan-400" />
+                  )}
+                  <span className="hidden lg:inline text-[11px] uppercase tracking-wider">MP4</span>
                 </button>
               )}
 
