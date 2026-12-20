@@ -6,7 +6,7 @@ import {
   SUNO_UNEDITED_TRACKS,
 } from '../data/sunoData';
 
-const CACHE_KEY = 'dominnately_suno_sync_v1';
+const CACHE_KEY = 'dominnately_suno_sync_v2';
 
 export interface SunoSyncedCatalog {
   hitsInfo: SunoPlaylistInfo;
