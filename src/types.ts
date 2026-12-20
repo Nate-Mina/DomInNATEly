@@ -88,7 +88,33 @@ export interface YouTubePlaylistInfo {
   cover: string;
 }
 
-export type ActivePage = 'youtube' | 'suno' | 'suno-unedited';
+export type TrackSource = 'youtube' | 'suno' | 'suno-unedited';
+
+export type ActivePage = 'youtube' | 'suno' | 'suno-unedited' | 'socials' | 'favorites' | 'recent';
+
+export interface RecentTrackEntry {
+  key: string; // `${source}:${id}`
+  id: string;
+  source: TrackSource;
+  playedAt: number;
+}
+
+export interface LastSessionState {
+  id: string;
+  source: TrackSource;
+  positionSeconds: number;
+  updatedAt: number;
+}
+
+export const getTrackSource = (track: Track | null | undefined): TrackSource => {
+  if (!track) return 'youtube';
+  if (track.isSuno) {
+    return track.sunoPlaylistKey === 'suno-unedited' ? 'suno-unedited' : 'suno';
+  }
+  return 'youtube';
+};
+
+export const makeTrackKey = (id: string, source: TrackSource): string => `${source}:${id}`;
 
 export type SortField = 'playlist' | 'duration-desc' | 'duration-asc' | 'title-asc' | 'title-desc' | 'newest';
 

@@ -24,9 +24,11 @@ import {
   ExternalLink,
   Loader2,
   Mic,
+  Heart,
 } from 'lucide-react';
 import { Track } from '../types';
 import { downloadSunoMp4 } from '../utils/downloadSunoMp4';
+import { SunoVideoPlayer } from './SunoVideoPlayer';
 
 interface AudioPlayerProps {
   currentTrack: Track | null;
@@ -51,6 +53,10 @@ interface AudioPlayerProps {
   onVolumeChange?: (volume: number, isMuted: boolean) => void;
   externalVolume?: number;
   externalIsMuted?: boolean;
+  isFavorite?: boolean;
+  onToggleFavorite?: () => void;
+  onOpenFocus?: () => void;
+  onTimeUpdate?: (time: number, duration: number) => void;
 }
 
 declare global {
@@ -79,6 +85,10 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   onVolumeChange,
   externalVolume,
   externalIsMuted,
+  isFavorite = false,
+  onToggleFavorite,
+  onOpenFocus,
+  onTimeUpdate,
 }) => {
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
@@ -108,7 +118,6 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const [isExpandedMobile, setIsExpandedMobile] = useState<boolean>(false);
 
   const playerRef = useRef<any>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
   const timerRef = useRef<any>(null);
   const setupTimeoutRef = useRef<any>(null);
   const ytContainerRef = useRef<HTMLDivElement | null>(null);
@@ -437,16 +446,19 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       if (playerRef.current && typeof playerRef.current.getCurrentTime === 'function') {
         try {
           const curr = playerRef.current.getCurrentTime();
+          let dur = durationRef.current;
+          if (typeof playerRef.current.getDuration === 'function') {
+            const fetchedDur = playerRef.current.getDuration();
+            if (fetchedDur && fetchedDur > 0) {
+              dur = fetchedDur;
+              durationRef.current = fetchedDur;
+              setDuration(fetchedDur);
+            }
+          }
           if (curr !== undefined && !isNaN(curr)) {
             currentTimeRef.current = curr;
             setCurrentTime(curr);
-          }
-          if (typeof playerRef.current.getDuration === 'function') {
-            const dur = playerRef.current.getDuration();
-            if (dur && dur > 0) {
-              durationRef.current = dur;
-              setDuration(dur);
-            }
+            onTimeUpdate?.(curr, dur);
           }
         } catch (e) {
           // ignore polling error
@@ -541,9 +553,6 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       return;
     }
     if (isSunoTrack) {
-      if (showVideoModal && sunoModalMode === 'video' && videoRef.current) {
-        videoRef.current.currentTime = targetTime;
-      }
       return;
     }
     if (playerRef.current && typeof playerRef.current.seekTo === 'function') {
@@ -567,14 +576,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     }
     onVolumeChange?.(newVol, nextMuted);
 
-    if (disableInternalPlayback) return;
-
-    if (isSunoTrack) {
-      if (showVideoModal && sunoModalMode === 'video' && videoRef.current) {
-        videoRef.current.volume = nextMuted ? 0 : newVol / 100;
-      }
-      return;
-    }
+    if (disableInternalPlayback || isSunoTrack) return;
 
     if (playerRef.current && typeof playerRef.current.setVolume === 'function') {
       try {
@@ -596,14 +598,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     setIsMuted(nextMuted);
     onVolumeChange?.(volume, nextMuted);
 
-    if (disableInternalPlayback) return;
-
-    if (isSunoTrack) {
-      if (showVideoModal && sunoModalMode === 'video' && videoRef.current) {
-        videoRef.current.muted = nextMuted;
-      }
-      return;
-    }
+    if (disableInternalPlayback || isSunoTrack) return;
 
     if (!playerRef.current) return;
     try {
@@ -764,44 +759,29 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
             allowFullScreen
           />
         ) : (
-          <video
-            ref={videoRef}
-            key={`modal-suno-video-${currentTrack.id}`}
-            src={encodeURI(sunoVideoSrc)}
-            controls
-            playsInline
-            muted={isMuted}
-            poster={currentTrack.thumbnail}
-            className="w-full h-full object-contain bg-black"
-            onTimeUpdate={(e) => {
-              const t = e.currentTarget.currentTime;
-              if (!isNaN(t)) {
-                currentTimeRef.current = t;
-                setCurrentTime(t);
-              }
-            }}
-            onLoadedMetadata={(e) => {
-              const d = e.currentTarget.duration;
-              if (d && !isNaN(d) && d > 0) {
-                durationRef.current = d;
-                setDuration(d);
-              }
-              if (isPlaying) {
-                e.currentTarget.play().catch(() => {});
-              }
-            }}
+          <SunoVideoPlayer
+            track={currentTrack}
+            isPlaying={isPlaying}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
             onEnded={() => {
-              if (isRepeatRef.current) {
-                if (videoRef.current) {
-                  videoRef.current.currentTime = 0;
-                  videoRef.current.play().catch(() => {});
-                }
-              } else {
+              if (!isRepeatRef.current) {
                 setTimeout(() => {
                   handleNextRef.current();
                 }, 0);
               }
             }}
+            onTimeUpdate={(t, d) => {
+              currentTimeRef.current = t;
+              setCurrentTime(t);
+              if (d > 0) {
+                durationRef.current = d;
+                setDuration(d);
+              }
+              onTimeUpdate?.(t, d);
+            }}
+            volume={volume}
+            isMuted={isMuted}
           />
         )
       ) : null}
@@ -1208,6 +1188,45 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                     <Download className="w-3.5 h-3.5 text-cyan-400" />
                   )}
                   <span className="hidden lg:inline text-[11px] uppercase tracking-wider">MP4</span>
+                </button>
+              )}
+
+              {/* Favorite Current Track */}
+              {onToggleFavorite && (
+                <button
+                  id="player-favorite-btn"
+                  type="button"
+                  onClick={onToggleFavorite}
+                  className={`p-2 rounded-full border text-xs font-semibold inline-flex items-center justify-center transition-all ${
+                    isFavorite
+                      ? 'bg-rose-500/15 border-rose-400/50 text-rose-500'
+                      : isDarkMode
+                      ? 'bg-white/5 border-white/10 text-white/75 hover:text-rose-400 hover:bg-white/10'
+                      : 'bg-neutral-100 border-neutral-300 text-neutral-700 hover:text-rose-600 hover:bg-neutral-200'
+                  }`}
+                  title={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+                  aria-label={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+                >
+                  <Heart className={`w-3.5 h-3.5 ${isFavorite ? 'fill-current' : ''}`} />
+                </button>
+              )}
+
+              {/* Fullscreen Focus View */}
+              {onOpenFocus && (
+                <button
+                  id="player-focus-view-btn"
+                  type="button"
+                  onClick={onOpenFocus}
+                  className={`p-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                    isDarkMode
+                      ? 'bg-white/5 border-white/10 text-white/80 hover:text-cyan-400 hover:bg-white/10'
+                      : 'bg-neutral-100 border-neutral-300 text-neutral-700 hover:text-black hover:bg-neutral-200'
+                  }`}
+                  title="Open Fullscreen Focus View"
+                  aria-label="Open Fullscreen Focus View"
+                >
+                  <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="hidden xl:inline text-[11px] uppercase tracking-wider">Focus</span>
                 </button>
               )}
 

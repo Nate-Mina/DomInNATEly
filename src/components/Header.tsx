@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink, Music2, Share2, Disc3, Sparkles, User } from 'lucide-react';
+import { ExternalLink, Music2, Share2, Disc3, Sparkles, User, Rss } from 'lucide-react';
 import { PLAYLIST_URL, YOUTUBE_CHANNEL_URL } from '../data/tracks';
 import { SUNO_PLAYLIST_INFO } from '../data/sunoData';
 import { ABOUT_ME_URL } from '../data/socials';
@@ -20,6 +20,8 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleDarkMode,
   trackCount,
   onQuickShareAll,
+  onSelectTab,
+  activeTab,
   sunoPlaylistUrl = SUNO_PLAYLIST_INFO.url,
 }) => {
   return (
@@ -64,6 +66,26 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Center/Right Actions */}
         <div className="flex items-center gap-2 sm:gap-4 md:gap-6">
+          {/* Socials Feed Button */}
+          {onSelectTab && (
+            <button
+              id="socials-feed-header-btn"
+              type="button"
+              onClick={() => onSelectTab('socials')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold tracking-wider uppercase transition-all shadow-xs ${
+                activeTab === 'socials'
+                  ? 'bg-cyan-500 border-cyan-400 text-black shadow-cyan-500/25'
+                  : isDarkMode
+                  ? 'bg-gradient-to-r from-pink-500/20 via-purple-500/15 to-cyan-500/20 border-cyan-400/50 text-cyan-300 hover:text-white hover:border-cyan-300'
+                  : 'bg-cyan-50 border-cyan-400 text-cyan-800 hover:bg-cyan-100 hover:text-cyan-950'
+              }`}
+              title="Open DomInNATEly Live Socials Feed"
+            >
+              <Rss className={`w-3.5 h-3.5 ${activeTab === 'socials' ? 'text-black' : 'text-cyan-400'}`} />
+              <span>Socials Feed</span>
+            </button>
+          )}
+
           {/* About Me Button */}
           <a
             id="about-me-header-link"

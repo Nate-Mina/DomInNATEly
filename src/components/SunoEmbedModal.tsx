@@ -3,6 +3,7 @@ import { SunoPlaylistInfo, SunoTrack } from '../types';
 import { SUNO_PLAYLIST_INFO } from '../data/sunoData';
 import { X, ExternalLink, Video, Disc3, Sparkles, Download, Loader2 } from 'lucide-react';
 import { downloadSunoMp4 } from '../utils/downloadSunoMp4';
+import { SunoVideoPlayer } from './SunoVideoPlayer';
 
 interface SunoEmbedModalProps {
   track: SunoTrack | null;
@@ -18,11 +19,13 @@ export const SunoEmbedModal: React.FC<SunoEmbedModalProps> = ({
   playlistInfo = SUNO_PLAYLIST_INFO,
 }) => {
   const [activeTab, setActiveTab] = useState<'embed' | 'video'>('embed');
+  const [videoPlaying, setVideoPlaying] = useState(true);
   const [isDownloadingMp4, setIsDownloadingMp4] = useState(false);
   const [downloadFallbackUrl, setDownloadFallbackUrl] = useState<string | null>(null);
 
   useEffect(() => {
     setDownloadFallbackUrl(null);
+    setVideoPlaying(true);
   }, [track?.id]);
 
   if (!track) return null;
@@ -168,14 +171,11 @@ export const SunoEmbedModal: React.FC<SunoEmbedModalProps> = ({
               allowFullScreen
             />
           ) : (
-            <video
-              key={`suno-modal-video-${track.id}`}
-              src={encodeURI(track.videoUrl || `https://cdn1.suno.ai/${track.id}.mp4`)}
-              controls
-              autoPlay
-              playsInline
-              className="w-full h-full object-cover bg-black"
-              poster={track.image}
+            <SunoVideoPlayer
+              track={track}
+              isPlaying={videoPlaying}
+              onPlay={() => setVideoPlaying(true)}
+              onPause={() => setVideoPlaying(false)}
             />
           )}
 

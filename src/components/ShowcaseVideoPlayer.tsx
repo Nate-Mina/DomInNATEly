@@ -1,7 +1,8 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Track, SunoTrack } from '../types';
-import { Tv, Sparkles, Video, Disc3, Download, ExternalLink, Loader2 } from 'lucide-react';
+import { Tv, Video, Disc3, Download, ExternalLink, Loader2 } from 'lucide-react';
 import { downloadSunoMp4 } from '../utils/downloadSunoMp4';
+import { SunoVideoPlayer } from './SunoVideoPlayer';
 
 interface ShowcaseVideoPlayerProps {
   track: Track | SunoTrack;
@@ -43,7 +44,6 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
   const [sunoPlayerMode, setSunoPlayerMode] = useState<'embed' | 'video'>('embed');
   const [isDownloadingMp4, setIsDownloadingMp4] = useState(false);
   const [downloadFallbackUrl, setDownloadFallbackUrl] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
   const ytContainerRef = useRef<HTMLDivElement | null>(null);
   const ytPlayerRef = useRef<any>(null);
   const isYtReadyRef = useRef<boolean>(false);
@@ -293,51 +293,27 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
     };
   }, [isSuno, isPlaying]);
 
-  // Suno 9:16 video play/pause sync (when old video player mode is active)
-  useEffect(() => {
-    if (isSuno && sunoPlayerMode === 'video' && videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.play().catch((err) => {
-          console.warn('Suno video autoplay notice:', err);
-        });
-      } else {
-        videoRef.current.pause();
-      }
-    }
-  }, [isPlaying, isSuno, sunoPlayerMode, track.id]);
-
-  // Suno 9:16 video volume & mute sync
-  useEffect(() => {
-    if (isSuno && sunoPlayerMode === 'video' && videoRef.current) {
-      videoRef.current.volume = isMuted ? 0 : volume / 100;
-      videoRef.current.muted = isMuted;
-    }
-  }, [volume, isMuted, isSuno, sunoPlayerMode, track.id]);
-
-  // Handle Seek Target from Bottom Player Scrubber
+  // Handle Seek Target from Bottom Player Scrubber (YouTube handled here; Suno video handled inside SunoVideoPlayer)
   useEffect(() => {
     if (seekTarget === null || seekTarget === undefined) return;
-
     if (isSuno) {
-      if (sunoPlayerMode === 'video' && videoRef.current) {
-        videoRef.current.currentTime = seekTarget;
+      if (sunoPlayerMode !== 'video') {
+        onSeekHandled?.();
       }
-      onSeekHandled?.();
-    } else {
-      if (
-        ytPlayerRef.current &&
-        isYtReadyRef.current &&
-        typeof ytPlayerRef.current.seekTo === 'function'
-      ) {
-        try {
-          ytPlayerRef.current.seekTo(seekTarget, true);
-          onSeekHandled?.();
-        } catch (e) {}
-      }
+      return;
+    }
+    if (
+      ytPlayerRef.current &&
+      isYtReadyRef.current &&
+      typeof ytPlayerRef.current.seekTo === 'function'
+    ) {
+      try {
+        ytPlayerRef.current.seekTo(seekTarget, true);
+        onSeekHandled?.();
+      } catch (e) {}
     }
   }, [seekTarget, isSuno, sunoPlayerMode, onSeekHandled]);
 
-  const thumbnail = 'thumbnail' in track ? track.thumbnail : track.image;
   const sunoVideoSrc =
     'videoUrl' in track && track.videoUrl
       ? track.videoUrl
@@ -442,47 +418,19 @@ export const ShowcaseVideoPlayer: React.FC<ShowcaseVideoPlayerProps> = ({
                 allowFullScreen
               />
             ) : (
-              <>
-                <video
-                  ref={videoRef}
-                  key={`suno-video-${track.id}`}
-                  src={encodeURI(sunoVideoSrc)}
-                  poster={thumbnail}
-                  controls
-                  playsInline
-                  preload="auto"
-                  className="w-full h-full object-cover bg-black"
-                  onTimeUpdate={(e) => {
-                    const t = e.currentTarget.currentTime;
-                    const d = e.currentTarget.duration;
-                    if (!isNaN(t)) {
-                      onTimeUpdateRef.current?.(t, isNaN(d) ? 0 : d);
-                    }
-                  }}
-                  onLoadedMetadata={(e) => {
-                    const d = e.currentTarget.duration;
-                    if (d && !isNaN(d)) {
-                      onTimeUpdateRef.current?.(0, d);
-                    }
-                  }}
-                  onPlay={() => {
-                    if (!isPlaying) onPlay(track);
-                  }}
-                  onPause={() => {
-                    if (isPlaying) onPause();
-                  }}
-                  onEnded={() => {
-                    if (onEnded) onEnded();
-                  }}
-                  onError={(e) => {
-                    console.warn('Suno video playback error:', e);
-                  }}
-                />
-                <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md border border-white/10 text-[10px] font-mono text-cyan-300 font-bold pointer-events-none flex items-center gap-1 z-10">
-                  <Sparkles className="w-3 h-3 text-cyan-400" />
-                  <span>Suno 9:16 Player</span>
-                </div>
-              </>
+              <SunoVideoPlayer
+                track={track}
+                isPlaying={isPlaying}
+                onPlay={() => onPlay(track)}
+                onPause={onPause}
+                onEnded={onEnded}
+                onTimeUpdate={(curr, dur) => onTimeUpdateRef.current?.(curr, dur)}
+                volume={volume}
+                isMuted={isMuted}
+                seekTarget={seekTarget}
+                onSeekHandled={onSeekHandled}
+                compact={size === 'sm'}
+              />
             )}
 
             {downloadFallbackUrl && (
