@@ -614,6 +614,21 @@ export default function App() {
   const isCurrentFavorite = currentTrack
     ? isFavorite(currentTrack.id, getTrackSource(currentTrack))
     : false;
+  const handleOpenShareTrack = useCallback((track: Track) => setSharingTrack(track), []);
+  const handleOpenDetailsTrack = useCallback((track: Track) => setDetailedTrack(track), []);
+  const handleOpenLyricsTrack = useCallback((track: Track) => setLyricsTrack(track), []);
+  const handleToggleYouTubeFavorite = useCallback(
+    (track: Track) => toggleFavorite(track.id, 'youtube'),
+    [toggleFavorite]
+  );
+  const handlePlaySunoTrackOnActivePage = useCallback(
+    (track: SunoTrack) => handlePlaySunoTrack(track, activePage === 'suno-unedited' ? 'suno-unedited' : 'suno'),
+    [activePage, handlePlaySunoTrack]
+  );
+  const handleToggleSunoFavorite = useCallback(
+    (track: SunoTrack) => toggleFavorite(track.id, activePage),
+    [activePage, toggleFavorite]
+  );
 
   return (
     <div
@@ -803,12 +818,12 @@ export default function App() {
                   }
                   currentTrack={activeSunoTrack}
                   isPlaying={isPlaying && Boolean(currentTrack?.isSuno)}
-                  onPlayTrack={(st) => handlePlaySunoTrack(st, activePage)}
+                  onPlayTrack={handlePlaySunoTrackOnActivePage}
                   onTogglePlayPause={() => setIsPlaying((prev) => !prev)}
                   onTrackChange={(st) => handlePlaySunoTrack(st, activePage)}
                   onSwitchSunoPlaylist={(key) => handleSelectPage(key)}
                   isFavorite={isFavorite}
-                  onToggleFavorite={(st) => toggleFavorite(st.id, activePage)}
+                  onToggleFavorite={handleToggleSunoFavorite}
                   onCheckSunoUpdates={handleCheckSunoUpdates}
                   isSyncingSuno={isSyncingSuno}
                   otherPlaylistLabel={
@@ -1017,17 +1032,21 @@ export default function App() {
                           <TrackCard
                             key={`${track.id}-${track.index}`}
                             track={track}
-                            isPlaying={isPlaying}
+                            isPlaying={
+                              isPlaying &&
+                              currentTrack?.id === track.id &&
+                              getTrackSource(currentTrack) === 'youtube'
+                            }
                             isCurrentTrack={
                               currentTrack?.id === track.id &&
                               getTrackSource(currentTrack) === 'youtube'
                             }
                             isFavorite={isFavorite(track.id, 'youtube')}
-                            onToggleFavorite={(t) => toggleFavorite(t.id, 'youtube')}
+                            onToggleFavorite={handleToggleYouTubeFavorite}
                             onPlay={handlePlayTrack}
-                            onOpenShare={(t) => setSharingTrack(t)}
-                            onOpenDetails={(t) => setDetailedTrack(t)}
-                            onOpenLyrics={(t) => setLyricsTrack(t)}
+                            onOpenShare={handleOpenShareTrack}
+                            onOpenDetails={handleOpenDetailsTrack}
+                            onOpenLyrics={handleOpenLyricsTrack}
                             isDarkMode={isDarkMode}
                           />
                         ))}

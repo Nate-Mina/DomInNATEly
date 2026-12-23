@@ -163,12 +163,17 @@ export const SunoPage: React.FC<SunoPageProps> = ({
     }
   };
 
-  const handleOpenEmbed = (track: SunoTrack) => {
+  const handleOpenEmbed = React.useCallback((track: SunoTrack) => {
     if (isPlaying) {
       onTogglePlayPause();
     }
     setEmbedTrack(track);
-  };
+  }, [isPlaying, onTogglePlayPause]);
+  const handleOpenLyrics = React.useCallback((track: SunoTrack) => setLyricsTrack(track), []);
+  const handleOpenShare = React.useCallback((track: SunoTrack) => {
+    setShareTrack(track);
+    setIsShareOpen(true);
+  }, []);
 
   return (
     <div className="w-full flex flex-col">
@@ -453,17 +458,14 @@ export const SunoPage: React.FC<SunoPageProps> = ({
               <SunoTrackCard
                 key={`${playlistKey}-${track.id}-${track.index}`}
                 track={track}
-                isPlaying={isPlaying}
+                isPlaying={isPlaying && currentTrack?.id === track.id}
                 isCurrentTrack={currentTrack?.id === track.id}
                 isFavorite={isFavorite ? isFavorite(track.id, playlistKey) : false}
                 onToggleFavorite={onToggleFavorite}
-                onPlay={(t) => onPlayTrack(t)}
-                onOpenLyrics={(t) => setLyricsTrack(t)}
+                onPlay={onPlayTrack}
+                onOpenLyrics={handleOpenLyrics}
                 onOpenEmbed={handleOpenEmbed}
-                onOpenShare={(t) => {
-                  setShareTrack(t);
-                  setIsShareOpen(true);
-                }}
+                onOpenShare={handleOpenShare}
                 isDarkMode={isDarkMode}
               />
             ))}

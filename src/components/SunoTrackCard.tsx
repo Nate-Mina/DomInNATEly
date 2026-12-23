@@ -15,7 +15,7 @@ interface SunoTrackCardProps {
   isDarkMode: boolean;
 }
 
-export const SunoTrackCard: React.FC<SunoTrackCardProps> = ({
+const SunoTrackCardComponent: React.FC<SunoTrackCardProps> = ({
   track,
   isPlaying,
   isCurrentTrack,
@@ -172,3 +172,5 @@ export const SunoTrackCard: React.FC<SunoTrackCardProps> = ({
     </div>
   );
 };
+
+export const SunoTrackCard = React.memo(SunoTrackCardComponent);
