@@ -15,7 +15,7 @@ interface TrackCardProps {
   isDarkMode: boolean;
 }
 
-export const TrackCard: React.FC<TrackCardProps> = ({
+const TrackCardComponent: React.FC<TrackCardProps> = ({
   track,
   isPlaying,
   isCurrentTrack,
@@ -273,4 +273,6 @@ export const TrackCard: React.FC<TrackCardProps> = ({
     </div>
   );
 };
+
+export const TrackCard = React.memo(TrackCardComponent);
 
