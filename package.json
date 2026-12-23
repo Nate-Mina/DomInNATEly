@@ -11,7 +11,8 @@
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "sync:catalog": "tsx scripts/sync-music-catalog.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
