@@ -21,23 +21,24 @@ export const YOUTUBE_TO_SUNO_LYRICS: Record<string, string> = {
   // 1. Poison Shot By Shot
   'MPLgPPy9Sjs': findSunoLyrics('Poison Shot By Shot'),
 
-  // 2. I Begged You Don't Betray Me
+  // 2. I Begged You Don't Betray Me (current & legacy video IDs)
+  'SL7xm7bjHWU': findSunoLyrics("Don't Betray me") || findSunoLyrics('I Never Bled Someone the Way You Do'),
   'BCY7C34diZk': findSunoLyrics("Don't Betray me") || findSunoLyrics('I Never Bled Someone the Way You Do'),
 
   // 3. You Questioned My Motives
   '9qx6tz-NyKY': findSunoLyrics('You questioned my motives') || findSunoLyrics("You'd Rather!"),
 
-  // 4. Super Pessimistic (Guitar Riffs Remix)
-  'fBBwdLTJMVE': findSunoLyrics('Super Pessimistic! (Experimental remix)'),
+  // 4. I Want You Back, But I Hate that I Do
+  'Szoqqqy0KkU': findSunoLyrics('I Want You Back, But I hate That I Do!'),
 
   // 5. I Practiced Being Hurt
   'r6BibuJXzEw': findSunoLyrics('I Practiced being Hurt') || findSunoLyrics('HURT ME'),
 
-  // 6. Cluster B Storm
-  'PZtOJku0f_g': findSunoLyrics('Cluster B Storm'),
+  // 6. Super Pessimistic (Guitar Riffs Remix)
+  'fBBwdLTJMVE': findSunoLyrics('Super Pessimistic! (Experimental remix)'),
 
-  // 7. I Want You Back, But I Hate that I Do
-  'Szoqqqy0KkU': findSunoLyrics('I Want You Back, But I hate That I Do!'),
+  // 7. Cluster B Storm
+  'PZtOJku0f_g': findSunoLyrics('Cluster B Storm'),
 
   // 8. You Played the Wounded Bird
   'vohyDAV8PpI': findSunoLyrics('You Played The Wounded Bird'),
@@ -48,23 +49,29 @@ export const YOUTUBE_TO_SUNO_LYRICS: Record<string, string> = {
   // 10. Pessimistic Girl
   'XpnTmJ6WCmw': findSunoLyrics('pessimistic girl') || findSunoLyrics('Pessimistic Bias'),
 
-  // 11. We MUSK go to MARS!
-  'HV2GfTi2-mI': findSunoLyrics('We MUSK go to MARS!'),
-
-  // 12. Take the Chance
+  // 11. Take the Chance
   'osGORpTfs0I': findSunoLyrics("DON'T MISS IT"),
 
-  // 13. Bittersweet Echos
+  // 12. Bittersweet Echos
   'Dgvk00dBQ1Y': findSunoLyrics('The Doubts Between the Seams'),
 
-  // 14. Crazy Can be So much Fun
+  // 13. Crazy Can be So much Fun
   '9lmCALdX0f8': findSunoLyrics('Bad Brina knows how to Win'),
 
-  // 15. Her Leather Facade
-  'sx_f6KVmWmQ': findSunoLyrics('Saints and Schemes'),
+  // 14. I Cant Turn It Off
+  'nn0P7fly9eU': findSunoLyrics('d9f75453-1a69-49f9-8e86-fcd935b2c39a') || findSunoLyrics("I can't turn it off"),
 
-  // 16. You Jinxed Us
-  't8zv9_NNdps': findSunoLyrics("cages that I couldn't even see(RAP}") || findSunoLyrics('Poison Shot By Shot'),
+  // 15. Sweet At First (Extended Jazz remix)
+  'lWiccUJSii0': findSunoLyrics('6c442496-4e41-4c18-ad04-1e1bd03ca5c4') || findSunoLyrics('Sweet at first (Extended, Jazz Remix)'),
+
+  // 16. The version of you I keep
+  'cI0PTJjXP4Y': findSunoLyrics('221ae9ae-42bb-4464-8d59-e605283b6dd1') || findSunoLyrics('The Version of You I Keep'),
+
+  // 17. The version of you I keep (UNEDITED VOCALS)
+  'zgV85WAqeoo': findSunoLyrics('e1856008-5293-45bc-aa8a-cb137d845772') || findSunoLyrics('The Version of You I Keep(UNEDITED VOICE)'),
+
+  // 18. Mental Trojan Horse
+  'l_si5SfcgeY': findSunoLyrics('72e636db-8b45-4461-95c1-988bb48c3882') || findSunoLyrics('Mental Trojan'),
 };
 
 /**

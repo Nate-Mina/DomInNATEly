@@ -1,0 +1,6 @@
+{
+    "npm.scriptExplorerAction": "run",
+    "npm.scriptRunner": "bun",
+    "npm.packageManager": "bun",
+    "npm.enableRunFromFolder": true
+}
