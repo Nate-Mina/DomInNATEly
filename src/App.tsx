@@ -56,6 +56,7 @@ import {
   Menu,
   Maximize2,
 } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/react';
 
 export default function App() {
   // Dark Mode state with safe localStorage persistence
@@ -1619,6 +1620,9 @@ export default function App() {
         onPlay={handlePlayTrack}
         onOpenShare={(t) => setSharingTrack(t)}
       />
+
+      {/* Vercel Web Analytics */}
+      <Analytics />
     </div>
   );
 }
