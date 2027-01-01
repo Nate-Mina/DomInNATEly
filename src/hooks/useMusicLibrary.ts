@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LastSessionState, RecentTrackEntry, TrackSource, makeTrackKey } from '../types';
 
 const FAVORITES_KEY = 'dominnately_favorites_v1';
@@ -35,6 +35,7 @@ export function useMusicLibrary() {
   const [lastSession, setLastSession] = useState<LastSessionState | null>(() =>
     readJson<LastSessionState | null>(SESSION_KEY, null)
   );
+  const favoriteKeySet = useMemo(() => new Set(favoriteKeys), [favoriteKeys]);
 
   useEffect(() => {
     writeJson(FAVORITES_KEY, favoriteKeys);
@@ -51,8 +52,8 @@ export function useMusicLibrary() {
   }, [lastSession]);
 
   const isFavorite = useCallback(
-    (id: string, source: TrackSource) => favoriteKeys.includes(makeTrackKey(id, source)),
-    [favoriteKeys]
+    (id: string, source: TrackSource) => favoriteKeySet.has(makeTrackKey(id, source)),
+    [favoriteKeySet]
   );
 
   const toggleFavorite = useCallback((id: string, source: TrackSource) => {
