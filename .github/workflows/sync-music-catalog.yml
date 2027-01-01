@@ -1,0 +1,42 @@
+name: Sync music catalog
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm install --no-audit --no-fund --no-save --package-lock=false
+
+      - name: Fetch and update music catalogs
+        run: npm run sync:catalog
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+
+      - run: npm run lint
+      - run: npm run build
+
+      - name: Commit catalog updates
+        run: |
+          if git diff --quiet -- src/data/sunoData.ts src/data/tracks.ts; then
+            echo "Music catalogs are already current."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/sunoData.ts src/data/tracks.ts
+          git commit -m "chore: sync music catalogs"
+          git push

@@ -198,6 +198,10 @@ npm run build
 npm run preview
 ```
 
+### Music Catalog Sync
+
+The GitHub Actions workflow syncs the two Suno playlists and the YouTube playlist every Monday at 09:00 UTC. It updates the bundled catalog data and commits changes to the default branch. The workflow requires a repository Actions secret named `YOUTUBE_API_KEY` with access to the YouTube Data API; without it, the sync fails without changing the catalog.
+
 ---
 
 ## 🌐 Connect with DomInNATEly
